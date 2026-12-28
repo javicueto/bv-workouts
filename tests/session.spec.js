@@ -76,3 +76,23 @@ test("the header says which part you are on and about how long is left, with seg
   expect(after).toBeLessThan(before);
   if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/progress-round.png" });
 });
+
+test("the time left counts down through a long timed part", async ({ app, page }) => {
+  await page.clock.install();
+  await app.open("#/run/cardio-zidane");
+  await page.clock.fastForward(5000);
+  // Jump to the WOD (a 30 min AMRAP) and start it.
+  await page.evaluate(() => {
+    const st = Runner.current();
+    st.i = st.steps.findIndex((s) => s.kind === "intervals" && s.format === "amrap");
+    localStorage.setItem("freeco.session", JSON.stringify(st));
+  });
+  await app.go("#/run/cardio-zidane?resume=1");
+  await page.locator("#ivstart").click();
+  await page.clock.fastForward(5000);                       // its own 3 · 2 · 1
+  const left = async () => Number((await page.locator("[data-left]").textContent()).match(/about (\d+) min/)[1]);
+  await page.clock.runFor(2000);
+  const before = await left();
+  for (let i = 0; i < 10; i++) await page.clock.runFor(60000);   // ten minutes in
+  expect(before - (await left())).toBeGreaterThanOrEqual(9);
+});

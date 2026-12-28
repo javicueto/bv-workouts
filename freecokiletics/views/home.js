@@ -8,6 +8,10 @@
      list empties itself — there is nothing to dismiss. */
   var BACKLOG_WEEKS = A.CATCH_UP_WEEKS;
 
+  // Anything saved or deleted makes the last "what is done" answer old: forget
+  // it, so Home never paints a deleted workout as done or a finished one as open.
+  Store.onQueue(function () { S.doneSeen = null; });
+
   /* Chevron icons with a word under them (Javier, 13 Sep 2026: a typed "‹"
      read as an underlined character, not a control). The word is short —
      the week is named in the middle — and a screen reader hears the full
@@ -271,7 +275,10 @@
        the last answer this screen got if there is one. Without one the cards
        say they are still being checked. Then the real answer repaints. */
     if (after) { paint(false); return; }
-    var seen = S.doneSeen && S.doneSeen.user === S.me.id && S.doneSeen.from <= W[fromIx].start ? S.doneSeen : null;
+    // The last answer is good for this screen when it reaches back far enough
+    // for what is SHOWN: the week itself, plus the backlog on the current week.
+    var needIx = wf.index === nowWf.index ? Math.max(0, wf.index - BACKLOG_WEEKS) : wf.index;
+    var seen = S.doneSeen && S.doneSeen.user === S.me.id && S.doneSeen.from <= W[needIx].start ? S.doneSeen : null;
     if (seen) byWeek = seen.byWeek;
     paint(!seen);
     try { byWeek = await Store.doneByWeek(S.me.id, W[fromIx].start); S.doneSeen = { user: S.me.id, from: W[fromIx].start, byWeek: byWeek }; }

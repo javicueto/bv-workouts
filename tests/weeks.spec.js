@@ -53,3 +53,27 @@ test("a cardio day is filed under the week it is done in", async ({ app, page })
   const rows = await finishFrom(app, page);
   expect(rows[0]).toMatchObject({ session_key: "cardio-casillas", kind: "cardio", week_start: weekStart(0) });
 });
+
+test("Mark as done from an old week files it under the date's week and lands there", async ({ app, page }) => {
+  await app.open("#/week/" + weekStart(-12));
+  await page.locator(".day-card").first().getByRole("link", { name: "Mark as done" }).click();
+  await page.getByRole("button", { name: "Save as done" }).click();
+  await app.synced();
+  expect((await app.db()).freeco_workouts[0]).toMatchObject({ session_key: "1.1", week_start: weekStart(0), logged_manually: true });
+  await expect(page.locator(".week-nav__label")).toContainText("This week");
+  await expect(page.locator(".extras")).toContainText("Workout 1.1");
+});
+
+test("Home does not show a deleted workout as done", async ({ app, page }) => {
+  const done = finishedWorkout("6.1", weekStart(0));
+  await app.open("#/", { seed: { freeco_workouts: [done] } });
+  await expect(page.locator(".day-card").first()).toContainText("Done ✓");
+  await page.locator(".day-card").first().locator(".day-card__main").click();
+  await page.getByRole("button", { name: "Delete this workout" }).click();
+  await page.locator(".sheet").getByRole("button").last().click();
+  await app.synced();
+  // The server stops answering: Home must not fall back on what it knew before the delete.
+  await page.evaluate(() => { window.__fake.hang(true); });
+  await app.go("#/");
+  await expect(page.locator(".day-card").first().getByRole("link", { name: "Start" })).toBeVisible();
+});

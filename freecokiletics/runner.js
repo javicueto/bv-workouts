@@ -176,6 +176,9 @@ window.Runner = (function () {
     if (!state || !container) return;
     var el = container.querySelector("[data-clock]");
     if (el) el.textContent = clockText();
+    // The time left counts down with the clock, also through a long timed part.
+    var lf = container.querySelector("[data-left]");
+    if (lf) { var txt = leftText(); if (lf.textContent !== txt) lf.textContent = txt; }
     // A dot on Pause while sound should be playing and has stopped (Sound.stuck);
     // the pause screen's Test repairs it.
     var pb = container.querySelector(".btn--pause");
@@ -318,19 +321,30 @@ window.Runner = (function () {
     }
     return 0;
   }
+  /* "about 25 min left": the steps after this one, plus what is left of this
+     one. A timed step (a rest, a Tabata, a cardio part) counts down from the
+     moment its clock started — paused time left out — so the line stays true
+     through a 30-minute part; a round counts whole until it is done. */
+  var timedFor = -1, timedAt = 0;
+  function leftText() {
+    var left = 0;
+    state.steps.forEach(function (st, n) { if (n > state.i) left += stepSeconds(st); });
+    var cur = state.steps[state.i], est = stepSeconds(cur);
+    if (countdown && timedFor !== state.i) { timedFor = state.i; timedAt = activeMs(); }
+    if (timedFor === state.i && cur.kind !== "round" && cur.kind !== "warmup") est = Math.max(0, est - (activeMs() - timedAt) / 1000);
+    else if (timedFor !== state.i) timedFor = -1;
+    var mins = Math.round((left + est) / 60);
+    return cur.kind === "done" ? "" : mins >= 1 ? "about " + mins + " min left" : "almost done";
+  }
   function progressBar(step) {
-    var perSeg = state.segments.map(function () { return 0; }), left = 0;
-    state.steps.forEach(function (st, n) {
-      var sec = stepSeconds(st);
-      if (st.seg < perSeg.length) perSeg[st.seg] += sec;
-      if (n >= state.i) left += sec;
-    });
-    var mins = Math.round(left / 60), last = step.seg >= state.segments.length;
+    var perSeg = state.segments.map(function () { return 0; });
+    state.steps.forEach(function (st) { if (st.seg < perSeg.length) perSeg[st.seg] += stepSeconds(st); });
+    var last = step.seg >= state.segments.length;
     return '<div class="progress-wrap">' +
       '<div class="progress" aria-hidden="true">' + state.segments.map(function (s, ix) {
         return '<i class="' + (ix < step.seg ? "done" : ix === step.seg ? "now" : "") + '" style="flex-grow:' + Math.max(1, Math.round(perSeg[ix])) + '"></i>'; }).join("") + "</div>" +
       '<div class="progress__line"><span>' + (last ? "All " + state.segments.length + " parts done" : "Part " + (step.seg + 1) + " of " + state.segments.length) + "</span>" +
-        "<span>" + (last ? "" : mins >= 1 ? "about " + mins + " min left" : "almost done") + "</span></div>" +
+        "<span data-left>" + leftText() + "</span></div>" +
     "</div>";
   }
   function header(step, sub, tone) {

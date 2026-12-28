@@ -484,15 +484,16 @@
       var r = A.timesFrom(f.d.value, f.st.value, f.en.value);
       if (r.error) { err.textContent = r.error; err.hidden = false; return; }
       var cardio = A.isCardio(s);
+      // Filed under the week of the date typed, or the card's week (core.js fileWeek).
+      var filed = A.fileWeek(s, weekStart, new Date(f.d.value + "T12:00"));
       Store.saveWorkout({ id: Store.uuid(), user_id: S.me.id, session_key: s.key, block: s.block,
-        kind: cardio ? "cardio" : "plan",
-        // Filed under the week of the date typed, or the card's week (core.js fileWeek).
-        week_start: A.fileWeek(s, weekStart, new Date(f.d.value + "T12:00")),
+        kind: cardio ? "cardio" : "plan", week_start: filed,
         started_at: r.start, finished_at: r.end, duration_seconds: r.seconds, logged_manually: true });
       f.querySelector("button[type=submit]").disabled = true;
       // Wait for the upload (if online) so Home shows the day as done at once.
       Promise.race([Store.flush(), new Promise(function (ok) { setTimeout(ok, 4000); })])
-        .then(function () { location.hash = weekStart ? "#/week/" + weekStart : "#/"; });
+        // To the week it was filed under — where it now shows — when that is a plan week.
+        .then(function () { location.hash = S.WEEKS.some(function (w) { return w.start === filed; }) ? "#/week/" + filed : "#/"; });
     });
   };
 
