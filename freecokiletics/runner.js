@@ -211,8 +211,14 @@ window.Runner = (function () {
     var t = savedTimer();
     if (t && !t.done) { if (countdown && countdown.left) t.left = countdown.left(); keepTimer(t); }
   }
+  var phasesLeft = null;       // seconds left in the timed step now running, or null (leftText)
   function runPhases(phases, o, from) {
     var ix = 0;
+    phasesLeft = function () {
+      var n = countdown && countdown.left ? countdown.left() : 0;
+      for (var k = ix + 1; k < phases.length; k++) n += phases[k].sec;
+      return n;
+    };
     function start(n, left, total, quiet) {
       ix = n;
       var p = phases[ix];
@@ -225,13 +231,13 @@ window.Runner = (function () {
     function next() {
       countdown = null;
       if (ix + 1 < phases.length) start(ix + 1);
-      else { dropTimer(); o.onDone && o.onDone(); }
+      else { phasesLeft = null; dropTimer(); o.onDone && o.onDone(); }
     }
     if (from) start(from.ix, from.left, from.total, true); else start(0);
     return {
       skip: function () { if (countdown) countdown.stop(); next(); },           // on to the next phase now
       extend: function (sec) { if (countdown) countdown.extend(sec); },
-      stop: function () { if (countdown) { countdown.stop(); countdown = null; } dropTimer(); },
+      stop: function () { if (countdown) { countdown.stop(); countdown = null; } phasesLeft = null; dropTimer(); },
     };
   }
 
@@ -346,6 +352,7 @@ window.Runner = (function () {
   function go(delta) {
     stepMove = delta < 0 ? "stepBack" : "stepForward";
     if (countdown) { countdown.stop(); countdown = null; }
+    phasesLeft = null;
     dropTimer();                                    // leaving the step on purpose: its clock is over
     var n = state.i + delta;
     while (delta < 0 && n > 0 && state.steps[n].kind === "rest") n--;   // never sit through a rest twice
@@ -397,18 +404,15 @@ window.Runner = (function () {
     return 0;
   }
   /* "about 25 min left": the steps after this one, plus what is left of this
-     one. A timed step (a rest, a Tabata, a cardio part) counts down from the
-     moment its clock started — paused time left out — so the line stays true
-     through a 30-minute part; a round counts whole until it is done. */
-  var timedFor = -1, timedAt = 0;
+     one. A timed step (a rest, a Tabata, a cardio part) reports what its own
+     clock has left (runPhases), so the line stays true through a 30-minute
+     part and after one is picked up again; anything else counts whole until
+     it is done. */
   function leftText() {
     var left = 0;
     state.steps.forEach(function (st, n) { if (n > state.i) left += stepSeconds(st); });
-    var cur = state.steps[state.i], est = stepSeconds(cur);
-    if (countdown && timedFor !== state.i) { timedFor = state.i; timedAt = activeMs(); }
-    if (timedFor === state.i && cur.kind !== "round" && cur.kind !== "warmup") est = Math.max(0, est - (activeMs() - timedAt) / 1000);
-    else if (timedFor !== state.i) timedFor = -1;
-    var mins = Math.round((left + est) / 60);
+    var cur = state.steps[state.i];
+    var mins = Math.round((left + (phasesLeft && countdown ? phasesLeft() : stepSeconds(cur))) / 60);
     return cur.kind === "done" ? "" : mins >= 1 ? "about " + mins + " min left" : "almost done";
   }
   function progressBar(step) {

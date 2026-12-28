@@ -43,6 +43,11 @@ test("a cardio part left without pausing has kept its clock running", async ({ a
   const [m] = (await page.locator("#t").textContent()).split(":").map(Number);
   expect(m).toBeGreaterThanOrEqual(21);
   expect(m).toBeLessThanOrEqual(22);
+  // The header agrees with the ring: about 22 min of the WOD plus what follows it, not the full 30.
+  await page.clock.runFor(1500);
+  const leftNow = Number((await page.locator("[data-left]").textContent()).match(/about (\d+) min/)[1]);
+  const after = await page.evaluate(() => { const st = Runner.current(); return st.steps.slice(st.i + 1).reduce((n, x) => n + (x.seconds || 0), 0) / 60; });
+  expect(Math.abs(leftNow - (22 + after))).toBeLessThanOrEqual(2);
 });
 
 test("a rest inside a cardio part can be skipped or stretched, and gets the same cues as any rest", async ({ app, page }) => {
