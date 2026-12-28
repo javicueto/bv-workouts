@@ -273,10 +273,18 @@ window.Sound = (function () {
    onDone fire immediately instead of up to 100ms plus whatever iOS held back.
    No timer can make a locked iPhone play a sound; that is what WakeLock is
    for. Mid-way cues that were missed while frozen are skipped, not replayed. */
+/* The cues inside a countdown — ONE rule for every timer (a rest, a hold, a
+   Tabata interval, a cardio day's phase): 3 · 2 · 1 at the end; halfway through
+   anything of 20 sec or more (its own tone for work and for rest); the double
+   beep at 10 sec left when that is not also the halfway second. o.kind says
+   which it is ("work" or "rest", rest by default); o.total is the phase's full
+   length when the countdown starts part-way through (a timer picked up again
+   after leaving the app), so the halfway point and the ring stay right. */
 window.Countdown = function (totalSeconds, opts) {
   var o = opts || {};
   var end = Date.now() + totalSeconds * 1000;
   var left = totalSeconds;
+  var full = o.total || totalSeconds;
   var fired = {};
   var handle = null;
   var self = this;
@@ -290,13 +298,12 @@ window.Countdown = function (totalSeconds, opts) {
     if (l !== left) {
       left = l;
       if (o.cues !== false) {
-        var half = Math.round(totalSeconds / 2);
-        if (totalSeconds >= 20 && l === half) fire("half", Sound.halfway);
-        if (totalSeconds > 13 && l === 10) fire("ten", Sound.tenLeft);
-        if (l === 3 || l === 2 || l === 1) fire("c" + l, Sound.count);
+        var cue = Countdown.cueFor(o.kind || "rest", full, l);
+        if (cue) fire(cue + l, Sound[cue]);
       }
-      o.onTick && o.onTick(l, totalSeconds);
-      if (l === 0) { self.stop(); if (o.cues !== false) (o.endSound || Sound.go)(); o.onDone && o.onDone(); return; }
+      o.onTick && o.onTick(l, full);
+      // endSound: null = the caller plays what the next thing starts with.
+      if (l === 0) { self.stop(); if (o.cues !== false && o.endSound !== null) (o.endSound || Sound.go)(); o.onDone && o.onDone(); return; }
     }
     handle = setTimeout(tick, 100);
   }
@@ -306,7 +313,7 @@ window.Countdown = function (totalSeconds, opts) {
     if (handle) { clearTimeout(handle); handle = null; }
     document.removeEventListener("visibilitychange", onVisible);
   };
-  this.extend = function (seconds) { end += seconds * 1000; totalSeconds += seconds; fired = {}; };
+  this.extend = function (seconds) { end += seconds * 1000; full += seconds; fired = {}; };
   this.left = function () { return left; };
   /* Pause holds the time left; resume moves the deadline by however long the
      pause lasted, so a paused rest picks up exactly where it stopped (the
@@ -322,7 +329,7 @@ window.Countdown = function (totalSeconds, opts) {
     end = Date.now() + heldMs; heldMs = null;
     handle = setTimeout(tick, 100);
   };
-  o.onTick && o.onTick(left, totalSeconds);
+  o.onTick && o.onTick(left, full);
   document.addEventListener("visibilitychange", onVisible);
   handle = setTimeout(tick, 100);
 };
@@ -330,6 +337,13 @@ window.Countdown = function (totalSeconds, opts) {
 /* Keep the screen on for the length of a session. If the phone locks, no timer
    can make a sound, so this is what makes the rest cues reliable in practice.
    Re-acquired when the app comes back to the foreground. */
+Countdown.cueFor = function (kind, total, l) {
+  if (l <= 3 && l > 0) return "count";
+  if (total >= 20 && l === Math.round(total / 2)) return kind === "work" ? "midway" : "halfway";
+  if (l === 10 && total > 13) return "tenLeft";
+  return null;
+};
+
 window.WakeLock = (function () {
   var lock = null;
   var wanted = false;

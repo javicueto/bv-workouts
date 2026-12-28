@@ -269,11 +269,12 @@ a.card--tap { color: inherit; text-decoration: none; }
    flex-grow is set by runner.js), with the same in words under it. */
 /* It sits closer to the header and the body than the runner's own gap: the
    line of words must not cost the round screens their fit at 375 × 812
-   (tests/sizes.spec.js). */
-.progress-wrap { display: grid; gap: var(--space-1); margin: calc(-1 * var(--space-2)) 0; }
+   (tests/sizes.spec.js). Kept a few pixels INSIDE that limit: Linux, where
+   the GitHub check runs, sets the same type a fraction taller than a Mac. */
+.progress-wrap { display: grid; gap: 2px; margin: calc(-1 * var(--space-2)) 0; }
 .progress { display: flex; gap: 4px; height: 4px; }
 .progress i { flex: 1 1 0; min-width: 6px; background: var(--line); border-radius: 2px; }
-.progress__line { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 12px; line-height: 1.25; color: var(--text-dim); }
+.progress__line { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 12px; line-height: 1.1; color: var(--text-dim); }
 .progress i.done { background: var(--accent); }
 .progress i.now  { background: var(--accent); opacity: .5; }
 
@@ -528,6 +529,8 @@ body.is-lastintro { background: var(--danger); }
 .thumb__name { font-size: 11px; line-height: 1.25; color: var(--text-dim); }
 
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-3); margin-top: auto; padding-top: var(--space-2); }
+/* Back and Skip under a Start button: two equal quiet buttons, where they fall. */
+.actions--quiet { grid-template-columns: 1fr 1fr; margin-top: 0; padding-top: 0; width: 100%; }
 
 /* Tap a thumbnail: full-width view over everything. A dialog (UI.overlay):
    Escape closes it, focus comes back to the thumbnail. Safe-area padded like

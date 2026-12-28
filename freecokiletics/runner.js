@@ -85,7 +85,7 @@ window.Runner = (function () {
 
   // ---------------------------------------------------------------- persistence
   function save() { if (state) localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
-  function clear() { localStorage.removeItem(SAVE_KEY); state = null; }
+  function clear() { localStorage.removeItem(SAVE_KEY); localStorage.removeItem("freeco.timer"); state = null; }
   function pending() {
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
@@ -159,6 +159,80 @@ window.Runner = (function () {
     document.body.classList.toggle("is-resting", !!on);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", on ? "#1e5bd6" : Theme.uiColor());
+  }
+
+  /* ONE clock for every timed step (28 Dec 2026) — a rest, a Tabata, a cardio
+     day's timed part. Each is a list of phases, { kind: "work" | "rest", sec },
+     run one after another. The step paints its own screen (o.onPhase, o.onTick)
+     and says what a phase starts with (o.startCue); the cues INSIDE a phase are
+     the Countdown's one rule (timer.js). Before this the three were separate
+     copies that had drifted apart: different cues, and none of them survived
+     leaving the app.
+
+     Where the clock is, is written down every second (TIMER_KEY — its own
+     small key, not the whole session), so a timed step picks up where it was:
+     paused ("Go home, resume later", or the pause screen open when the app
+     was closed) → exactly the time that was left; not paused (the app was
+     closed or reloaded mid-timer) → the clock kept running meanwhile, as the
+     session's own time does. */
+  var TIMER_KEY = "freeco.timer";
+  function dropTimer() { try { localStorage.removeItem(TIMER_KEY); } catch (e) {} }
+  function keepTimer(t) {
+    t.id = state.workoutId; t.i = state.i; t.at = Date.now(); t.paused = !!state.pausedAt;
+    try { localStorage.setItem(TIMER_KEY, JSON.stringify(t)); } catch (e) {}
+  }
+  function savedTimer() {
+    try {
+      var t = JSON.parse(localStorage.getItem(TIMER_KEY) || "null");
+      return t && state && t.id === state.workoutId && t.i === state.i ? t : null;
+    } catch (e) { return null; }
+  }
+  /* Where to pick a timed step up: null = from the start; { done: true } =
+     its time ran out while away (or it ended and its record screen was
+     showing); else { ix, left, total } — the phase, its seconds left and its
+     full length. */
+  function restorePoint(phases) {
+    var t = savedTimer();
+    if (!t) return null;
+    if (t.done) return { done: true };
+    if (!phases[t.ix]) return null;
+    if (t.paused) return { ix: t.ix, left: t.left, total: t.total };
+    var ix = t.ix, total = t.total, left = t.left - (Date.now() - t.at) / 1000;
+    while (left <= 0) {
+      ix++;
+      if (ix >= phases.length) return { done: true };
+      total = phases[ix].sec; left += total;
+    }
+    return { ix: ix, left: Math.max(1, Math.ceil(left)), total: total };
+  }
+  /* The pause screen opening or closing: the note says which, and restarts
+     its own clock, so a restore reads it right. */
+  function noteTimerPause() {
+    var t = savedTimer();
+    if (t && !t.done) { if (countdown && countdown.left) t.left = countdown.left(); keepTimer(t); }
+  }
+  function runPhases(phases, o, from) {
+    var ix = 0;
+    function start(n, left, total, quiet) {
+      ix = n;
+      var p = phases[ix];
+      o.onPhase && o.onPhase(p, ix, phases[ix + 1]);
+      if (!quiet && o.startCue) o.startCue(p, ix);
+      countdown = new Countdown(left || p.sec, { kind: p.kind, total: total || p.sec, endSound: null,
+        onTick: function (l, full) { keepTimer({ ix: ix, left: l, total: full }); o.onTick && o.onTick(l, full, p); },
+        onDone: next });
+    }
+    function next() {
+      countdown = null;
+      if (ix + 1 < phases.length) start(ix + 1);
+      else { dropTimer(); o.onDone && o.onDone(); }
+    }
+    if (from) start(from.ix, from.left, from.total, true); else start(0);
+    return {
+      skip: function () { if (countdown) countdown.stop(); next(); },           // on to the next phase now
+      extend: function (sec) { if (countdown) countdown.extend(sec); },
+      stop: function () { if (countdown) { countdown.stop(); countdown = null; } dropTimer(); },
+    };
   }
 
   /* The session's running time, top right of every screen's header (Javier,
@@ -272,6 +346,7 @@ window.Runner = (function () {
   function go(delta) {
     stepMove = delta < 0 ? "stepBack" : "stepForward";
     if (countdown) { countdown.stop(); countdown = null; }
+    dropTimer();                                    // leaving the step on purpose: its clock is over
     var n = state.i + delta;
     while (delta < 0 && n > 0 && state.steps[n].kind === "rest") n--;   // never sit through a rest twice
     state.i = Math.max(0, Math.min(state.steps.length - 1, n));
@@ -695,6 +770,7 @@ window.Runner = (function () {
     if (!state || state.pausedAt) return;
     state.pausedAt = Date.now(); save();
     if (countdown && countdown.pause) countdown.pause();
+    noteTimerPause();
     stopClock(); paintClock();
     pausedRest = document.body.classList.contains("is-resting");
     setResting(false);                             // the pause screen is not a rest
@@ -742,6 +818,7 @@ window.Runner = (function () {
     delete state.pausedAt; save();
     if (pausedRest) setResting(true);
     if (countdown && countdown.resume) countdown.resume();
+    noteTimerPause();
     startClock();
   }
 
@@ -1004,15 +1081,17 @@ window.Runner = (function () {
     container.innerHTML = header(step, "Block " + step.block + " · rest") + restBody(step);
     bind(step);
     var t = document.getElementById("t"), arc = document.getElementById("arc");
-    countdown = new Countdown(step.seconds, {
+    var phases = [{ kind: "rest", sec: step.seconds }], from = restorePoint(phases);
+    if (from && from.done) { go(1); return; }            // the rest ran out while the app was away
+    runPhases(phases, {
       onTick: function (l, total) {
         t.textContent = restClock(l);
         arc.style.strokeDashoffset = String(C * (1 - l / total));
         arc.classList.toggle("final", l <= 10);          // off again after "+30 sec"
         if (l <= 3 && l > 0) UI.bump(t);                 // the last three, with the beeps
       },
-      onDone: function () { countdown = null; go(1); },
-    });
+      onDone: function () { Sound.go(); go(1); },        // the next round starts
+    }, from);
   }
   function restClock(l) { return l >= 60 ? Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0") : String(l); }
   /* Coming up, on the rest screen (Javier, 15 Sep 2026): the next round and,
@@ -1098,7 +1177,9 @@ window.Runner = (function () {
         '<div class="tabata__time">' + tb.work_seconds + "/" + tb.rest_seconds + "</div>" +
         '<div class="tabata__cycle">' + cycles + " cycles · 4 min · alternating</div>" +
         '<button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
-        '<button class="btn btn--quiet" data-act="skip">Skip block</button>' +
+        // Skip and Back side by side, as on every other step (28 Dec 2026: there was no way back from here).
+        '<div class="actions actions--quiet"><button class="btn btn--quiet" data-act="back">Back</button>' +
+        '<button class="btn btn--quiet" data-act="skip">Skip block</button></div>' +
       "</section>";
   }
   function renderTabata(step) {
@@ -1109,7 +1190,7 @@ window.Runner = (function () {
     container.innerHTML = header(step, "Block " + step.block + " · Tabata") + tabataBody(step);
     bind(step);
 
-    function startRun() {
+    function startRun(from) {
       var tab = document.getElementById("tab");
       tab.innerHTML =
         '<div class="tabata__phase" id="ph"></div>' +
@@ -1125,7 +1206,7 @@ window.Runner = (function () {
         '<div class="tabata__cycle" id="cy"></div>' +
         '<button class="btn btn--quiet" data-act="skip">Skip block</button>';
       bind(step, tab);                  // only the new body: the header is already wired
-      run();
+      run(from);
     }
     function show() {
       var n = moves.length || 1;
@@ -1160,43 +1241,53 @@ window.Runner = (function () {
       cy.className = cycle === cycles ? "tabata__cycle is-last" : "tabata__cycle";
       setResting(phase === "rest");
     }
-    function run() {
-      show();
+    /* 8 × work with a rest between each — none after the last (Javier, 21 Sep
+       2026): the Tabata ends there and the session moves straight on. */
+    var phases = [];
+    for (var k = 1; k <= cycles; k++) {
+      phases.push({ kind: "work", sec: tb.work_seconds, cycle: k });
+      if (k < cycles) phases.push({ kind: "rest", sec: tb.rest_seconds, cycle: k });
+    }
+    function run(from) {
       var t = document.getElementById("t"), arc = document.getElementById("tarc");
-      // A new interval starts with a full ring AT ONCE: with its transition on,
-      // the arc would visibly refill while the new seconds already count down.
-      arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
-      void arc.getBoundingClientRect(); arc.style.transition = "";
-      countdown = new Countdown(phase === "work" ? tb.work_seconds : tb.rest_seconds, { cues: false,
+      runPhases(phases, {
+        onPhase: function (p) {
+          phase = p.kind; cycle = p.cycle;
+          show();
+          // A new interval starts with a full ring AT ONCE: with its transition on,
+          // the arc would visibly refill while the new seconds already count down.
+          arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
+          void arc.getBoundingClientRect(); arc.style.transition = "";
+        },
+        /* What an interval starts with. The first work follows the count-in's
+           own Go!. Boxing-style: go then 3 bells start the last round, go then
+           2 the one before it. */
+        startCue: function (p, ix) {
+          if (p.kind === "rest") Sound.rest();
+          else if (ix === 0) return;
+          else if (p.cycle === cycles) Sound.bells(3);
+          else if (p.cycle === cycles - 1) Sound.bells(2);
+          else Sound.go();
+        },
         onTick: function (l, total) {
           t.textContent = String(l);
           arc.style.strokeDashoffset = String(C * (1 - l / total));
-          if (l <= 3 && l > 0) { Sound.count(); UI.bump(t); }
-          else if (phase === "work" && l === Math.round(total / 2)) Sound.midway();   // halfway chime
+          if (l <= 3 && l > 0) UI.bump(t);
         },
-        onDone: function () {
-          countdown = null;
-          /* No rest after the last work interval (Javier, 21 Sep 2026): the
-             Tabata ends there and the session moves straight on. */
-          if (phase === "work" && cycle === cycles) { setResting(false); blockJingle(); go(1); return; }
-          if (phase === "work") { phase = "rest"; Sound.rest(); run(); }
-          else {
-            cycle++;
-            phase = "work";
-            // Boxing-style: 3 bells start the last round, 2 the one before it
-            // (only when there IS a round before it that isn't the first).
-            if (cycle === cycles) Sound.bells(3);
-            else if (cycle === cycles - 1) Sound.bells(2);
-            else Sound.go();
-            run();
-          }
-        } });
+        onDone: function () { setResting(false); blockJingle(); go(1); },
+      }, from);
     }
+    /* Picked up again after leaving the app (runPhases): straight back into
+       the interval it was in, no count-in; or on to the next step if its time
+       ran out meanwhile. */
+    var from = restorePoint(phases);
+    if (from && from.done) { go(1); return; }
+    if (from) { startRun(from); return; }
     // 3 · 2 · 1 · Go! first, naming the first movement so you can get into
     // position; the work's 20 sec start once Go! has gone.
     document.getElementById("tstart").addEventListener("click", function () {
       Sound.refresh();                             // fresh audio for the Tabata's cues
-      countIn({ title: "Tabata · " + window.App.cueText((moves[0] || {}).name || ""), label: "Tabata starting", onEnd: startRun });
+      countIn({ title: "Tabata · " + window.App.cueText((moves[0] || {}).name || ""), label: "Tabata starting", onEnd: function () { startRun(); } });
     });
   }
 
@@ -1274,6 +1365,9 @@ window.Runner = (function () {
   function renderIntervals(step) {
     container.innerHTML = header(step, step.blockName + " · " + window.App.intervalsLabel(step)) + intervalsBody(step);
     bind(step);
+    // Picked up again after leaving the app (runPhases): straight back in, no Start.
+    var from = restorePoint(step.phases);
+    if (from) { runIntervals(step, from); return; }
     if (step.autostart) {
       if (state.counting) afterCountIn = function () { runIntervals(step); };   // starts at Go!
       else runIntervals(step);
@@ -1304,13 +1398,14 @@ window.Runner = (function () {
         (step.autostart ? "" :
           '<button class="btn btn--primary btn--big btn--block" id="ivstart">Start</button>' +
           // An optional part (a cardio day's core) says so on its Skip.
-          '<button class="btn btn--quiet" data-act="skip">' + (step.optional ? "Skip " + esc(step.blockName.toLowerCase()) + " · it’s optional" : "Skip this part") + "</button>") +
+          '<div class="actions actions--quiet"><button class="btn btn--quiet" data-act="back">Back</button>' +
+          '<button class="btn btn--quiet" data-act="skip">' + (step.optional ? "Skip " + esc(step.blockName.toLowerCase()) + " · it’s optional" : "Skip this part") + "</button></div>") +
         startedLine() +
       "</section>";
   }
 
-  function runIntervals(step) {
-    var R = 44, C = 2 * Math.PI * R, ix = 0;
+  function runIntervals(step, from) {
+    var R = 44, C = 2 * Math.PI * R;
     var iv = document.getElementById("iv");
     iv.classList.add("is-running");
     iv.innerHTML =
@@ -1322,39 +1417,33 @@ window.Runner = (function () {
       '<div class="iv-body" id="ivb"></div>' +
       '<p class="iv-next" id="nx"></p>' +
       '<div class="iv-acts" id="iva"></div>';
-    phase();
+    var timer = null;
+    if (from && from.done) { complete(true); return; }      // its time ran out while the app was away
+    timer = runPhases(step.phases, {
+      onPhase: function (p, ix, next) {
+        paint(p, next);
+        // The phase change is said out loud too (the timer itself is role=timer).
+        UI.announce(p.kind === "rest" ? (p.label || "Rest") : p.label);
+        setResting(p.kind === "rest");
+        // A new phase starts with a full ring AT ONCE (see renderTabata).
+        var arc = document.getElementById("tarc");
+        arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
+        void arc.getBoundingClientRect(); arc.style.transition = "";
+      },
+      // A part that starts on its own (the cooldown) announces its first phase
+      // too; one with a Start button has just had the count-in's Go!.
+      startCue: function (p, ix) { if (ix > 0 || step.autostart) cue(p); },
+      /* The sounds inside a phase are the Countdown's one rule (timer.js):
+         3 · 2 · 1, halfway from 20 sec, the double beep at 10 sec left. */
+      onTick: function (l, total) {
+        var t = document.getElementById("t");
+        t.textContent = restClock(l);
+        document.getElementById("tarc").style.strokeDashoffset = String(C * (1 - l / total));
+        if (l <= 3 && l > 0) UI.bump(t);
+      },
+      onDone: function () { complete(); },
+    }, from);
 
-    function phase() {
-      var p = step.phases[ix], next = step.phases[ix + 1];
-      paint(p, next);
-      // The phase change is said out loud too (the timer itself is role=timer).
-      UI.announce(p.kind === "rest" ? (p.label || "Rest") : p.label);
-      setResting(p.kind === "rest");
-      if (ix > 0 || step.autostart) cue(p);
-      var t = document.getElementById("t"), arc = document.getElementById("tarc");
-      t.textContent = restClock(p.sec);
-      // A new phase starts with a full ring AT ONCE (see renderTabata).
-      arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
-      void arc.getBoundingClientRect(); arc.style.transition = "";
-      countdown = new Countdown(p.sec, { cues: false,
-        onTick: function (l, total) {
-          t.textContent = restClock(l);
-          arc.style.strokeDashoffset = String(C * (1 - l / total));
-          /* The usual countdown sounds (Javier, 24 Oct 2026: "cardio exercises
-             didn't have sound"): 3 · 2 · 1 at the end, the double beep at 10
-             seconds left, and the halfway chime in a work phase (a rest has
-             already given its low dong as it started). Before this only the
-             3 · 2 · 1 and, past 3 minutes, the chime sounded — a 12 minute
-             climb was silent for the first six. Same thresholds as the rest
-             timer (timer.js Countdown): halfway from 20 sec, ten-left over 13. */
-          // Halfway is checked before ten-left: in a 20 sec phase they are the
-          // same second, and the chime is the one that says something.
-          if (l <= 3 && l > 0) { Sound.count(); UI.bump(t); }
-          else if (p.kind === "work" && total >= 20 && l === Math.round(total / 2)) Sound.midway();
-          else if (l === 10 && total > 13) Sound.tenLeft();
-        },
-        onDone: function () { countdown = null; ix++; if (ix < step.phases.length) phase(); else complete(); } });
-    }
     /* Boxing-style bells where a part counts down rounds (an AMRAP's sets, the
        station circuit): 2 as the round before the last starts, 3 as the last
        one starts. Every other work phase gets "go"; a rest gets the dong. */
@@ -1398,11 +1487,21 @@ window.Runner = (function () {
         (step.format === "timer"
           ? '<div class="actions"><button class="btn btn--ghost" type="button" id="ivmore">+1 min</button>' +
             '<button class="btn btn--primary btn--big" type="button" id="ivend">' + esc(step.blockName) + ' done<span class="tick">✓</span></button></div>'
-          : '<button class="btn btn--quiet" type="button" id="ivend">Finish this part now</button>');
-      var more = document.getElementById("ivmore");
-      if (more) more.addEventListener("click", function () { if (countdown) { countdown.extend(60); UI.bump(document.getElementById("t")); } });
+          // A rest inside a part can be cut short or stretched, like any rest.
+          : (p.kind === "rest" ? '<div class="actions"><button class="btn btn--ghost" type="button" id="ivrestmore" aria-label="Add 30 seconds">+30 sec</button>' +
+                '<button class="btn btn--primary" type="button" id="ivrestskip">Skip →</button></div>' : "") +
+            '<button class="btn btn--quiet" type="button" id="ivend">Finish this part now</button>');
+      var more = document.getElementById("ivmore") || document.getElementById("ivrestmore");
+      if (more) more.addEventListener("click", function () { timer.extend(more.id === "ivmore" ? 60 : 30); UI.bump(document.getElementById("t")); });
+      var skipRest = document.getElementById("ivrestskip");
+      if (skipRest) skipRest.addEventListener("click", function () { timer.skip(); });
+      // Guarded like Done: a double tap must not land on the next screen's button.
+      var ending = false;
       document.getElementById("ivend").addEventListener("click", function () {
-        if (countdown) { countdown.stop(); countdown = null; }
+        if (ending) return;
+        ending = true;
+        Sound.refresh();
+        timer.stop();
         complete();
       });
       var rb = document.getElementById("ivround");
@@ -1411,10 +1510,11 @@ window.Runner = (function () {
         var c = document.getElementById("ivcount"); c.textContent = x.rounds; UI.bump(c);
       });
     }
-    function complete() {
+    function complete(quiet) {
       setResting(false);
-      blockJingle();
+      if (!quiet) blockJingle();
       if (!needsRecord(step)) { advance(step); return; }
+      keepTimer({ done: true });         // its record screen comes back if the app is closed here
       iv.classList.remove("is-running");
       var lastSet = step.score ? (step.sets || 1) : 0;
       iv.innerHTML = '<div class="eyebrow">Time’s up</div><h2 class="iv-done__h">' + esc(step.blockName) + " done</h2>" +
