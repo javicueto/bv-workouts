@@ -8,15 +8,21 @@
  * that falls due while the phone is locked or the app is behind another is
  * dropped — never queued to play later (Sound.tone).
  *
- * Cues the rest timer gives, as agreed:
- *   - one low "dong" at the halfway point
- *   - a double beep at 10 seconds left
- *   - three short beeps at 3, 2, 1 and a longer rising "go"
+ * The cues, one meaning each, in every timer (rest, hold, Tabata, a cardio
+ * day's timed parts):
+ *   count    three short beeps at 3, 2, 1
+ *   go       a longer rising pair: work starts
+ *   bells    go, then 2 bells (the round before the last) or 3 (the last)
+ *   rest     a falling pair: a rest starts
+ *   halfway  one mid tone: half of a rest or a hold has gone
+ *   midway   one short high tone: half of a work interval has gone
+ *   tenLeft  a double beep at 10 seconds left
+ *   done     a rising three-note jingle: a timed block or the session is over
  * The session intro (3 · 2 · 1 · Go!) has its own, much softer pair.
- * Tabata (Javier, 18 Sep 2026) adds a light chime halfway through each work
- * interval (not the rest's low dong, so the two can't be confused) and a
- * boxing-style triple bell when the last round starts, in place of "go" — and
- * a double bell when the round before it starts (Javier, 21 Sep 2026).
+ * Every cue must be heard on the PHONE'S OWN SPEAKER over music (Javier,
+ * 28 Dec 2026: "during Tabata not all sound cues work"): no pure low sine —
+ * the old 330 Hz "dong" all but vanished on a phone — and nothing much
+ * quieter than "go". Measured in tests/sound.spec.js.
  *
  * Mute (Javier, 13 Sep 2026): a switch in the menu, remembered on this phone —
  * once off it stays off, session after session, until switched back on. It
@@ -73,6 +79,15 @@ window.Sound = (function () {
     var lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -8; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
     master.connect(lp).connect(lim).connect(ctx.destination);
+    /* iOS interrupts the audio (a call, another app's sound, the lock screen)
+       without any tap to notice it. Ask for it back at once: a Tabata or a
+       long cardio part has no tap for minutes, and until this every cue in
+       it was dropped. A refused resume changes nothing; the next tap still
+       rebuilds the audio (unlock). */
+    var mine = ctx;
+    mine.onstatechange = function () {
+      if (ctx === mine && mine.state !== "running" && wanted && !muted() && document.visibilityState === "visible") resume();
+    };
     // Playing a silent buffer inside the gesture is what grants audio on iOS.
     var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
     src.buffer = b; src.connect(ctx.destination); src.start(0);
@@ -118,7 +133,7 @@ window.Sound = (function () {
      Does nothing when muted or outside a session. */
   function repair() {
     if (!refresh()) return false;
-    tone(880, 0.14, 0.45, "sine");
+    play("test");
     return true;
   }
   /* Refresh (Javier, 18 Sep 2026: "the action of marking an exercise as done
@@ -152,8 +167,21 @@ window.Sound = (function () {
        the last two seconds is the exception: it is still starting up, and its
        first cue (the session's 3 · 2 · 1) must not be lost. Nothing fired
        while hidden can be heard anyway. */
-    if (ctx.state !== "running" && Date.now() - createdAt > 2000) return;
     if (document.visibilityState === "hidden") return;
+    if (ctx.state !== "running" && Date.now() - createdAt > 2000) {
+      /* Not running — but if it comes back within a moment the cue is still
+         on time, so ask and play it then. This is the first cue after a
+         return to the app (the countdown's catch-up tick fires before the
+         resume has finished) and any cue after an interruption. Later than
+         that it is dropped, as above. Offsets keep their distance. */
+      var c = ctx, offset = when ? Math.max(0, when - c.currentTime) : 0, asked = Date.now();
+      try {
+        c.resume().then(function () {
+          if (ctx === c && c.state === "running" && Date.now() - asked < 400) tone(freq, seconds, gain, type, c.currentTime + offset);
+        }, function () {});
+      } catch (e) {}
+      return;
+    }
     var t = Math.max(when || 0, ctx.currentTime);
     var o = ctx.createOscillator();
     var g = ctx.createGain();
@@ -167,17 +195,37 @@ window.Sound = (function () {
     o.stop(t + seconds + 0.02);
   }
 
-  // A struck bell: a few inharmonic partials that ring and fade (the master
-  // low-pass keeps the top soft in headphones).
-  function bell(when) {
-    tone(988, 0.9, 0.34, "sine", when);
-    tone(988 * 2, 0.6, 0.12, "sine", when);
-    tone(988 * 2.76, 0.4, 0.08, "sine", when);
+  /* Every cue as data: [frequency Hz, seconds, level, wave, starts after s].
+     One table, so a cue sounds the same wherever it is played, and so the
+     loudness test (tests/sound.spec.js) measures exactly what the phone
+     plays. Triangle waves at these pitches carry on a phone speaker; a pure
+     sine at 330 Hz (the old rest "dong") did not. */
+  var CUES = {
+    count:      [[1046, 0.10, 0.5, "square", 0]],
+    go:         [[1318, 0.50, 0.6, "sawtooth", 0], [1760, 0.45, 0.4, "sawtooth", 0.12]],
+    rest:       [[988, 0.22, 0.55, "triangle", 0], [659, 0.34, 0.55, "triangle", 0.2]],
+    halfway:    [[659, 0.50, 0.55, "triangle", 0]],
+    midway:     [[880, 0.18, 0.55, "triangle", 0]],
+    tenLeft:    [[880, 0.12, 0.5, "square", 0], [880, 0.12, 0.5, "square", 0.18]],
+    // A struck bell: a few inharmonic partials that ring and fade.
+    bell:       [[988, 0.9, 0.5, "sine", 0], [1976, 0.6, 0.2, "sine", 0], [2727, 0.4, 0.12, "sine", 0]],
+    done:       [[784, 0.15, 0.5, "sine", 0], [988, 0.15, 0.5, "sine", 0.15], [1318, 0.4, 0.5, "sine", 0.3]],
+    // The session intro: soft blips, a fraction of the timer cues' level
+    // (Javier: "subtle").
+    introCount: [[880, 0.09, 0.12, "sine", 0]],
+    introGo:    [[1175, 0.22, 0.14, "sine", 0], [1568, 0.32, 0.11, "sine", 0.1]],
+    test:       [[880, 0.14, 0.45, "sine", 0]],
+  };
+  // What a phone with a motor does alongside (Android; an iPhone web app cannot vibrate).
+  var BUZZ = { count: 40, go: [120, 40, 200], rest: [60, 40, 60], halfway: 80, midway: 30,
+               tenLeft: [60, 60, 60], done: [80, 40, 80, 40, 160] };
+  function play(name, after) {
+    if (BUZZ[name] && !after && navigator.vibrate) { try { navigator.vibrate(BUZZ[name]); } catch (e) {} }
+    if (!ctx) return;
+    var t0 = ctx.currentTime + (after || 0);
+    CUES[name].forEach(function (c) { tone(c[0], c[1], c[2], c[3], t0 + c[4]); });
   }
-
-  function vibrate(pattern) {
-    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
-  }
+  function cue(name) { return function () { play(name); }; }
 
   return {
     unlock: unlock,
@@ -196,46 +244,22 @@ window.Sound = (function () {
     stuck: stuck,
     muted: muted,
     toggleMuted: function () { setMuted(!muted()); return muted(); },
-    // The session intro: soft sine blips, a fraction of the timer cues' volume
-    // (Javier: "subtle"), and no vibration.
-    introCount: function () { tone(880, 0.09, 0.12, "sine"); },
-    introGo: function () {
-      if (!ctx) return;
-      tone(1175, 0.22, 0.14, "sine");
-      tone(1568, 0.32, 0.11, "sine", ctx.currentTime + 0.1);
-    },
-    halfway: function () { tone(330, 0.9, 0.5, "sine"); vibrate(80); },
-    midway: function () { tone(660, 0.22, 0.32, "sine"); vibrate(30); },             // Tabata: half a work interval gone
-    // Tabata, in place of "go": 3 bells as the last round starts, 2 as the
-    // round before it starts.
+    CUES: CUES,
+    introCount: cue("introCount"),
+    introGo: cue("introGo"),
+    count: cue("count"),            // 3, 2, 1
+    go: cue("go"),                  // work starts
+    rest: cue("rest"),              // a rest starts
+    halfway: cue("halfway"),        // half a rest or a hold gone
+    midway: cue("midway"),          // half a work interval gone
+    tenLeft: cue("tenLeft"),
+    done: cue("done"),
+    // Boxing-style, AFTER "go" (Javier, 28 Dec 2026: every work start gets its
+    // go): 3 bells as the last round starts, 2 as the round before it starts.
     bells: function (n) {
-      if (!ctx) return;
-      var buzz = [];
-      for (var k = 0; k < n; k++) { bell(ctx.currentTime + k * 0.3); buzz.push(90, 60); }
-      buzz.pop(); vibrate(buzz);
+      play("go");
+      for (var k = 0; k < n; k++) play("bell", 0.6 + k * 0.3);
     },
-    tenLeft: function () {
-      if (!ctx) return;
-      tone(880, 0.12, 0.5, "square");
-      tone(880, 0.12, 0.5, "square", ctx.currentTime + 0.18);
-      vibrate([60, 60, 60]);
-    },
-    count: function () { tone(1046, 0.1, 0.5, "square"); vibrate(40); },        // 3, 2, 1
-    go: function () {
-      if (!ctx) return;
-      tone(1318, 0.5, 0.6, "sawtooth");
-      tone(1760, 0.45, 0.4, "sawtooth", ctx.currentTime + 0.12);
-      vibrate([120, 40, 200]);
-    },
-    tick: function () { tone(660, 0.06, 0.25, "square"); },
-    done: function () {
-      if (!ctx) return;
-      tone(784, 0.15, 0.5); tone(988, 0.15, 0.5, "sine", ctx.currentTime + 0.15);
-      tone(1318, 0.4, 0.5, "sine", ctx.currentTime + 0.3);
-      vibrate([80, 40, 80, 40, 160]);
-    },
-    // For tests only: whether a cue would be scheduled right now.
-    _live: function () { return !!ctx && !muted() && (ctx.state === "running" || Date.now() - createdAt <= 2000) && document.visibilityState !== "hidden"; },
   };
 })();
 

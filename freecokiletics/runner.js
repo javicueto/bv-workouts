@@ -285,6 +285,14 @@ window.Runner = (function () {
     onExit && onExit({ finished: true, duration: dur, sets: sets, workoutId: id, key: key });
   }
 
+  /* A timed block is over: the jingle — unless it was the session's last
+     block, where Save and finish plays it seconds later (it used to play
+     twice in a row at the end of every session with a Tabata). */
+  function blockJingle() {
+    var next = state.steps[state.i + 1];
+    if (next && next.kind !== "done") Sound.done();
+  }
+
   // ---------------------------------------------------------------- chrome
   function progressBar(step) {
     return '<div class="progress" aria-hidden="true">' + state.segments.map(function (s, ix) {
@@ -951,7 +959,7 @@ window.Runner = (function () {
       onTick: function (l, total) {
         t.textContent = restClock(l);
         arc.style.strokeDashoffset = String(C * (1 - l / total));
-        if (l <= 10) arc.classList.add("final");
+        arc.classList.toggle("final", l <= 10);          // off again after "+30 sec"
         if (l <= 3 && l > 0) UI.bump(t);                 // the last three, with the beeps
       },
       onDone: function () { countdown = null; go(1); },
@@ -1121,11 +1129,10 @@ window.Runner = (function () {
           countdown = null;
           /* No rest after the last work interval (Javier, 21 Sep 2026): the
              Tabata ends there and the session moves straight on. */
-          if (phase === "work" && cycle === cycles) { setResting(false); Sound.done(); go(1); return; }
-          if (phase === "work") { phase = "rest"; Sound.halfway(); run(); }
+          if (phase === "work" && cycle === cycles) { setResting(false); blockJingle(); go(1); return; }
+          if (phase === "work") { phase = "rest"; Sound.rest(); run(); }
           else {
             cycle++;
-            if (cycle > cycles) { setResting(false); Sound.done(); go(1); return; }
             phase = "work";
             // Boxing-style: 3 bells start the last round, 2 the one before it
             // (only when there IS a round before it that isn't the first).
@@ -1291,9 +1298,11 @@ window.Runner = (function () {
              3 · 2 · 1 and, past 3 minutes, the chime sounded — a 12 minute
              climb was silent for the first six. Same thresholds as the rest
              timer (timer.js Countdown): halfway from 20 sec, ten-left over 13. */
+          // Halfway is checked before ten-left: in a 20 sec phase they are the
+          // same second, and the chime is the one that says something.
           if (l <= 3 && l > 0) { Sound.count(); UI.bump(t); }
-          else if (l === 10 && total > 13) Sound.tenLeft();
           else if (p.kind === "work" && total >= 20 && l === Math.round(total / 2)) Sound.midway();
+          else if (l === 10 && total > 13) Sound.tenLeft();
         },
         onDone: function () { countdown = null; ix++; if (ix < step.phases.length) phase(); else complete(); } });
     }
@@ -1301,7 +1310,7 @@ window.Runner = (function () {
        station circuit): 2 as the round before the last starts, 3 as the last
        one starts. Every other work phase gets "go"; a rest gets the dong. */
     function cue(p) {
-      if (p.kind === "rest") { Sound.halfway(); return; }
+      if (p.kind === "rest") { Sound.rest(); return; }
       if (step.format === "timer") return;
       var r = step.format === "amrap" ? p.set : (step.format === "stations" || step.format === "circuit") && p.station === 1 && !p.label.includes("right") ? p.round : null;
       if (r && step.rounds > 1 && r === step.rounds) Sound.bells(3);
@@ -1355,7 +1364,7 @@ window.Runner = (function () {
     }
     function complete() {
       setResting(false);
-      Sound.done();
+      blockJingle();
       if (!needsRecord(step)) { advance(step); return; }
       iv.classList.remove("is-running");
       var lastSet = step.score ? (step.sets || 1) : 0;
@@ -1401,7 +1410,7 @@ window.Runner = (function () {
   }
   function doneBody() {
     var n = Object.keys(state.logs).length;
-    var mins = Math.round((Date.now() - new Date(state.startedAt)) / 60000);
+    var mins = Math.round(activeMs() / 60000);              // paused time is not workout time, as in what is saved
     return '<section class="rest"><div class="eyebrow">Session complete</div><h1>' + esc(state.title) + "</h1>" +
       '<p class="dim">' + mins + " min · " + n + " sets logged</p>" +
       '<p class="started">' + esc(startedText()) + "</p>" +

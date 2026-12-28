@@ -66,7 +66,7 @@ const test = base.test.extend({
         // Every cue the app asks for, with when — the tests assert the cues, not the audio.
         await page.evaluate(() => {
           window.__cues = [];
-          ["introCount", "introGo", "halfway", "midway", "bells", "tenLeft", "count", "go", "done"].forEach((name) => {
+          ["introCount", "introGo", "halfway", "midway", "rest", "bells", "tenLeft", "count", "go", "done"].forEach((name) => {
             const orig = Sound[name];
             Sound[name] = function () { window.__cues.push({ at: Date.now(), name: name, arg: arguments[0] }); return orig.apply(Sound, arguments); };
           });
@@ -95,6 +95,7 @@ module.exports = { test, expect: base.expect, USER, FRIEND, weekStart, finishedW
    moving the clock). Returns the kinds of screen seen, in order. */
 async function runToEnd(page, each) {
   const seen = [];
+  await page.locator(".runner").waitFor();               // Start reads last time's weights first
   for (let i = 0; i < 80; i++) {
     await page.clock.fastForward(4000);                    // count-in, round intro, the Done tick
     const kind = await page.evaluate(() => { const s = Runner.current(); return s.steps[s.i].kind; });
