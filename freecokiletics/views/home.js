@@ -24,7 +24,7 @@
      while swiping (Javier, 14 Sep 2026: "the following or previous weeks
      appear on the sides while the swipe is active") both build from it, so
      the week that slides in is exactly the one that lands. */
-  function weekHTML(ix, byWeek, doneErr, nowWf) {
+  function weekHTML(ix, byWeek, doneErr, nowWf, checking) {
     var W = S.WEEKS, w = W[ix];
     var status = ix === nowWf.index ? nowWf.status : (ix < nowWf.index ? "past" : "later");
     var done = byWeek[w.start] || {};
@@ -35,7 +35,7 @@
        week, so doing it now completes THAT week rather than padding this
        one — which is the point of catching up. */
     var open = [];
-    if (ix === nowWf.index && nowWf.status === "now" && !doneErr) {
+    if (ix === nowWf.index && nowWf.status === "now" && !doneErr && !checking) {
       for (var pi = Math.max(0, ix - BACKLOG_WEEKS); pi < ix; pi++) {
         var pw = W[pi], pdone = byWeek[pw.start] || {};
         A.sessionsFor(pw.block).forEach(function (ps) {
@@ -75,6 +75,8 @@
       (ix !== nowWf.index && nowWf.week ? '<a class="week-nav__today" href="#/">Back to this week</a>' : "") +
       (doneErr ? '<div class="notice" role="status"><span>' + (navigator.onLine ? "Couldn’t check what’s done this week." : "Offline — done sessions can’t be checked.") +
                  '</span><button class="btn btn--quiet" type="button" id="retry">Retry</button></div>' : "") +
+      // First paint, nothing known yet: say so rather than show every day as not done.
+      (checking ? '<p class="faint week-checking" role="status">Checking what’s done…</p>' : "") +
       // Offline with a saved copy: the done cards are real, and dated.
       (doneErr ? "" : A.savedNotice(Store.savedAt(byWeek), "done sessions as of")) +
       '<div class="stack">' +
@@ -183,81 +185,98 @@
     }
 
     var prevW = null, nextW = null, byWeek = {}, doneErr = null;
-    if (wf.status === "after") {
+    var after = wf.status === "after", fromIx = 0, painted = null;
+    if (after) {
       html += '<div class="stack"><div class="eyebrow">Plan finished</div><h1>' + esc(S.PLAN.name || "Your plan") + " is done</h1>" +
         '<p class="dim">It ran to ' + A.fmt(A.isoDate(A.planEnd())) + ". Set the next one when you know what it looks like.</p>" +
         '<a class="btn btn--primary btn--big btn--block" href="#/plan/edit">Set up the next plan</a></div>';
     } else {
-      /* The week is usable without knowing what is done — offline in the gym
-         is exactly when it must be — so a failed check does not block the
-         screen; it gets a notice and a Retry. One query covers the weeks
-         behind (the backlog) and every week after (see Store.doneByWeek) —
-         starting one week further back, so the previous week shown beside
-         this one while swiping has its own backlog too. */
-      var fromIx = Math.max(0, wf.index - 1 - BACKLOG_WEEKS);
-      try { byWeek = await Store.doneByWeek(S.me.id, W[fromIx].start); }
-      catch (e) { doneErr = e; }
-      if (A.stale(t)) return;
+      /* One query covers the weeks behind (the backlog) and every week after
+         (see Store.doneByWeek) — starting one week further back, so the
+         previous week shown beside this one while swiping has its own
+         backlog too. */
+      fromIx = Math.max(0, wf.index - 1 - BACKLOG_WEEKS);
       prevW = W[wf.index - 1]; nextW = W[wf.index + 1];
-      // Everything about the week swipes sideways to the next or previous one.
-      html += '<div class="week-swipe" id="week-swipe">' + weekHTML(wf.index, byWeek, doneErr, nowWf) + "</div>";
     }
 
-    app.innerHTML = html;
-    A.syncBadge();
-    A.socialDot();                 // after drawing, never blocking it (views/social.js)
-    A.bindInstall();
-    A.bindRetry(function () { renderHome(weekStart); });
-    /* Swipe left / right = the › / ‹ arrows (Javier, 14 Sep 2026). While the
-       swipe is active the neighbouring week sits beside this one and slides in
-       with it; it lands where it already is, so nothing animates on arrival
-       ("seamless"). Without a neighbour to show, the week slides in from the
-       side it came from instead. S.weekSwipe carries which across the
-       re-render and is cleared at once. */
-    var swipeEl = document.getElementById("week-swipe");
-    if (swipeEl) {
-      if (S.weekSwipe === "seamless") {
-        S.weekSwipe = 0;
-        document.documentElement.classList.remove("is-paging");
-      } else if (S.weekSwipe) {
-        swipeEl.classList.add(S.weekSwipe > 0 ? "is-in-next" : "is-in-prev");
-        S.weekSwipe = 0;
-        // Landed: on animationend, or after the animation's length when there
-        // is none to end (reduced motion) — whichever comes first.
-        var landed = function () {
-          swipeEl.classList.remove("is-in-next", "is-in-prev");   // or its end state blocks the next slide
+    /* Paint, and wire what was painted. Called once with what is already
+       known and again when the server has answered — but only if the answer
+       changes something, so a correct first paint is not drawn twice. */
+    function paint(checking) {
+      // Everything about the week swipes sideways to the next or previous one.
+      var out = html + (after ? "" : '<div class="week-swipe" id="week-swipe">' + weekHTML(wf.index, byWeek, doneErr, nowWf, checking) + "</div>");
+      if (out === painted) return;
+      painted = out;
+      app.innerHTML = out;
+      A.syncBadge();
+      A.socialDot();                 // after drawing, never blocking it (views/social.js)
+      A.bindInstall();
+      A.bindRetry(function () { renderHome(weekStart); });
+      /* Swipe left / right = the › / ‹ arrows (Javier, 14 Sep 2026). While the
+         swipe is active the neighbouring week sits beside this one and slides in
+         with it; it lands where it already is, so nothing animates on arrival
+         ("seamless"). Without a neighbour to show, the week slides in from the
+         side it came from instead. S.weekSwipe carries which across the
+         re-render and is cleared at once. */
+      var swipeEl = document.getElementById("week-swipe");
+      if (swipeEl) {
+        if (S.weekSwipe === "seamless") {
+          S.weekSwipe = 0;
           document.documentElement.classList.remove("is-paging");
-        };
-        swipeEl.addEventListener("animationend", landed, { once: true });
-        setTimeout(landed, 400);
-      }
-      var toWeek = function (target) {
-        return target ? function (dir, seamless) {
-          S.weekSwipe = seamless ? "seamless" : dir;
-          location.hash = "#/week/" + target.start;
-        } : null;
-      };
-      var pager = UI.swipePages(swipeEl, {
-        prev: toWeek(prevW), next: toWeek(nextW),
-        peek: function (dir) {
-          var nx = wf.index + dir;
-          return S.WEEKS[nx] ? weekHTML(nx, byWeek, doneErr, nowWf) : null;
+        } else if (S.weekSwipe) {
+          swipeEl.classList.add(S.weekSwipe > 0 ? "is-in-next" : "is-in-prev");
+          S.weekSwipe = 0;
+          // Landed: on animationend, or after the animation's length when there
+          // is none to end (reduced motion) — whichever comes first.
+          var landed = function () {
+            swipeEl.classList.remove("is-in-next", "is-in-prev");   // or its end state blocks the next slide
+            document.documentElement.classList.remove("is-paging");
+          };
+          swipeEl.addEventListener("animationend", landed, { once: true });
+          setTimeout(landed, 400);
         }
-      });
-      // A tap on ‹ / › plays the same slide as the swipe.
-      swipeEl.querySelectorAll(".week-nav__btn[data-dir]").forEach(function (a) {
-        a.addEventListener("click", function (e) { e.preventDefault(); pager.go(+a.getAttribute("data-dir")); });
-      });
+        var toWeek = function (target) {
+          return target ? function (dir, seamless) {
+            S.weekSwipe = seamless ? "seamless" : dir;
+            location.hash = "#/week/" + target.start;
+          } : null;
+        };
+        var pager = UI.swipePages(swipeEl, {
+          prev: toWeek(prevW), next: toWeek(nextW),
+          peek: function (dir) {
+            var nx = wf.index + dir;
+            return S.WEEKS[nx] ? weekHTML(nx, byWeek, doneErr, nowWf) : null;
+          }
+        });
+        // A tap on ‹ / › plays the same slide as the swipe.
+        swipeEl.querySelectorAll(".week-nav__btn[data-dir]").forEach(function (a) {
+          a.addEventListener("click", function (e) { e.preventDefault(); pager.go(+a.getAttribute("data-dir")); });
+        });
+      }
+      document.getElementById("out").addEventListener("click", V.signOutFlow);
+      document.getElementById("cp").addEventListener("click", function () { V.renderSetPassword(null, { cancel: true }); });
+      if (pendingRun) {
+        document.getElementById("resume-go").addEventListener("click", function () { location.hash = "#/run/" + pendingRun.key + "?resume=1"; });
+        document.getElementById("resume-drop").addEventListener("click", function () {
+          UI.confirm({ title: "Discard this session?", body: "Anything you logged in it is deleted too.",
+                       confirm: "Discard", cancel: "Keep it", danger: true })
+            .then(function (ok) { if (ok) { Runner.abandon(); A.route(); } });
+        });
+      }
     }
-    document.getElementById("out").addEventListener("click", V.signOutFlow);
-    document.getElementById("cp").addEventListener("click", function () { V.renderSetPassword(null, { cancel: true }); });
-    if (pendingRun) {
-      document.getElementById("resume-go").addEventListener("click", function () { location.hash = "#/run/" + pendingRun.key + "?resume=1"; });
-      document.getElementById("resume-drop").addEventListener("click", function () {
-        UI.confirm({ title: "Discard this session?", body: "Anything you logged in it is deleted too.",
-                     confirm: "Discard", cancel: "Keep it", danger: true })
-          .then(function (ok) { if (ok) { Runner.abandon(); A.route(); } });
-      });
-    }
+
+    /* The week is usable without knowing what is done — offline in the gym is
+       exactly when it must be — so it is on screen AT ONCE (Javier, 28 Dec
+       2026: Home stayed blank for up to 8 seconds on one bar of signal), with
+       the last answer this screen got if there is one. Without one the cards
+       say they are still being checked. Then the real answer repaints. */
+    if (after) { paint(false); return; }
+    var seen = S.doneSeen && S.doneSeen.user === S.me.id && S.doneSeen.from <= W[fromIx].start ? S.doneSeen : null;
+    if (seen) byWeek = seen.byWeek;
+    paint(!seen);
+    try { byWeek = await Store.doneByWeek(S.me.id, W[fromIx].start); S.doneSeen = { user: S.me.id, from: W[fromIx].start, byWeek: byWeek }; }
+    catch (e) { doneErr = e; if (!seen) byWeek = {}; }
+    if (A.stale(t)) return;
+    paint(false);
   };
 })();

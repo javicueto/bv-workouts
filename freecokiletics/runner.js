@@ -136,13 +136,17 @@ window.Runner = (function () {
     if (countdown) { countdown.stop(); countdown = null; }
     var hs = document.querySelector(".hold-screen"); if (hs) hs.remove();   // leaving mid-hold
     setResting(false); WakeLock.off();
+    // The screen that mounted it is gone: its exit must not run for a later
+    // Discard from Home (it used to send a week screen back to this week).
+    onExit = null;
   }
   // Discard: the session and anything logged in it are removed, not left
   // behind as an "unfinished" workout in History.
   function abandon() {
     var s = state || pending();
     if (s && s.workoutSaved !== false) Store.deleteWorkout(s.workoutId);
-    unmount(); clear(); onExit && onExit();
+    var exit = onExit;                     // unmount forgets it
+    unmount(); clear(); exit && exit();
   }
   // Sign-out: drop the saved session from this phone WITHOUT touching the
   // server — whatever it logged may already be uploaded and stays in History.
@@ -281,8 +285,9 @@ window.Runner = (function () {
       block: session.block, kind: state.kind || "plan", week_start: state.weekStart, started_at: state.startedAt,
       finished_at: finished, duration_seconds: dur, score: hasScore ? state.scores : null });
     var id = state.workoutId, key = state.key;                 // clear() forgets them
+    var exit = onExit;
     Sound.done(); unmount(); clear();
-    onExit && onExit({ finished: true, duration: dur, sets: sets, workoutId: id, key: key });
+    exit && exit({ finished: true, duration: dur, sets: sets, workoutId: id, key: key });
   }
 
   /* A timed block is over: the jingle — unless it was the session's last
@@ -678,7 +683,7 @@ window.Runner = (function () {
         return;
       }
       if (a === "resume") resumeNow();
-      else if (a === "home") { closeLayer(); unmount(); onExit && onExit({ finished: false }); }
+      else if (a === "home") { var exit = onExit; closeLayer(); unmount(); exit && exit({ finished: false }); }
       else if (a === "end") { closeLayer(); finish(); }
       else if (a === "discard") {
         UI.confirm({ title: "Discard this workout?", body: "Nothing from this session is kept, including the rounds you’ve logged.",

@@ -6,7 +6,8 @@
  * playing, tap one step at a time and mark whether the music kept playing;
  * "Copy the log" gives the whole run as text to send back.
  *
- * Reached from the menu (☰ → Sound check) at #/soundcheck. It never touches
+ * Reached by its address only, #/soundcheck (out of the menu since 28 Dec
+ * 2026: it is a diagnostic, not something to use). It never touches
  * the app's own Sound engine (timer.js): it builds its own AudioContext, so a
  * test can't leave a workout's sound in a strange state, and leaving the
  * screen closes whatever it opened. */

@@ -23,6 +23,8 @@ window.App = (function () {
     prevHash: "#/", curHash: "#/",   // for "Back" on screens reachable from two places
     installEvt: null,       // Android/desktop Chrome's beforeinstallprompt, if it fired
     memberFor: null,        // account id the server confirmed as a Cokiletics member (db/006)
+    weekSwipe: 0,           // Home: how the next week render arrives (-1 / 1 / "seamless"), cleared at once
+    doneSeen: null,         // Home: the last "what is done" answer, { user, from, byWeek } — painted at once next time
   };
 
   /* Francesco's names for the phases, by block. Block 0 is his reset — TrueCoach's
@@ -50,7 +52,9 @@ window.App = (function () {
     programmeBlocks().forEach(function (n) {
       if (!blocks.some(function (b) { return b.block === n; })) blocks.push({ block: n, weeks: defaultWeeks(n) });
     });
-    return blocks.sort(function (a, b) { return a.block - b.block; });
+    // In the plan's OWN order: sorting by number here and saving moved block 0
+    // from the end of a plan to its front and shifted every week after it.
+    return blocks;
   }
   function buildWeeks(plan) {
     var out = [], d = new Date(plan.start_date + "T00:00:00");
@@ -310,7 +314,6 @@ window.App = (function () {
       '<div class="menu__sep"></div>' +
       switchItem("theme", ICONS.moon, "Dark mode", Theme.current() === "dark") +
       switchItem("sound", ICONS.volumeHigh, "Sound", !Sound.muted()) +
-      '<a class="menu__item" href="#/soundcheck">Sound check</a>' +
       // How much is saved for offline (offline.js keeps it current).
       '<div class="menu__note" id="offline-note"' + (offlineText() ? "" : " hidden") + ">" + UI.esc(offlineText()) + "</div>" +
       '<div class="menu__sep"></div>' +

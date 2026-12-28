@@ -23,9 +23,9 @@
             blocks.map(function (b, i) {
               return '<div class="plan-row"><div class="grow"><b>Block ' + b.block + "</b>" +
                 (A.PHASE[b.block] ? ' <span class="dim">· ' + esc(A.PHASE[b.block]) + "</span>" : "") + "</div>" +
-                '<div class="stepper"><button class="btn btn--ghost" data-d="-1" data-i="' + i + '" aria-label="Fewer weeks">−</button>' +
+                '<div class="stepper"><button class="btn btn--ghost" data-d="-1" data-i="' + i + '" aria-label="Fewer weeks for block ' + b.block + '">−</button>' +
                 '<span class="stepper__n">' + b.weeks + ' <small>wk</small></span>' +
-                '<button class="btn btn--ghost" data-d="1" data-i="' + i + '" aria-label="More weeks">+</button></div></div>';
+                '<button class="btn btn--ghost" data-d="1" data-i="' + i + '" aria-label="More weeks for block ' + b.block + '">+</button></div></div>';
             }).join("") +
           "</div>" +
           '<div class="card"><div class="eyebrow">That gives you</div><p id="sum"></p></div>' +
@@ -36,7 +36,7 @@
       app.querySelectorAll("[data-d]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var i = +btn.getAttribute("data-i"), d = +btn.getAttribute("data-d");
-          blocks[i].weeks = Math.max(1, Math.min(8, blocks[i].weeks + d));
+          blocks[i].weeks = Math.max(1, Math.min(12, blocks[i].weeks + d));     // 1–12, as Store.savePlan and the table allow
           startVal = document.getElementById("sd").value || startVal;
           draw();
         });

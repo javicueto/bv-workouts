@@ -260,6 +260,10 @@ a.card--tap { color: inherit; text-decoration: none; }
 
 /* ------------------------------------------------------------ session runner */
 .runner { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Shown the instant Start is tapped, while last time's weights are read. */
+.runner__starting { margin: auto; text-align: center; }
+/* Home's first paint, before the server has said what is done this week. */
+.week-checking { margin: 0 0 var(--space-3); font-size: 14px; }
 
 .progress { display: flex; gap: 4px; height: 4px; }
 .progress i { flex: 1; background: var(--line); border-radius: 2px; }
@@ -635,7 +639,10 @@ body.is-resting .runner .tabata__cycle.is-last { color: var(--rest-ink); }
 .week-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line-soft); }
 .week-row .num { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--bg-raised); border: 1px solid var(--line-strong); font-weight: 800; font-size: 19px; }
 .week-row.now .num { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.week-row.past { opacity: .55; }
+/* A past week is quieter, not faded: opacity took its text below readable contrast. */
+.week-row.past { color: var(--text-dim); }
+.week-row.past b { font-weight: 500; }
+.week-row.past .num { color: var(--text-faint); border-color: var(--line); }
 
 /* ------------------------------------------------------------ rest mode (blue) */
 /* The rest timer and Tabata's rest phases turn the whole screen blue, so a

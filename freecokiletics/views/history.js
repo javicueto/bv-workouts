@@ -26,7 +26,6 @@
         : "") +
       // Its own gap only after the "empty sessions" card; under the title, .page-title spaces it.
       (real.length ? '<div class="list"' + (empty.length ? ' style="margin-top:var(--space-4)"' : "") + ">" + real.map(function (w) {
-        var d = new Date(w.started_at);
         var detail = w.finished_at
           // A hand-logged workout can still have sets — weights typed in
           // afterwards — so the count shows whenever there is one.
@@ -35,8 +34,9 @@
             (w.set_count || !w.logged_manually ? " · " + w.set_count + " sets" : "")
           : "Stopped early · " + w.set_count + " sets";
         return '<a class="card card--tap" href="#/h/' + esc(w.id) + '"><div class="row"><div class="grow"><h2>' + esc(A.sessionTitle(w.session_key)) + "</h2>" +
-          '<p class="dim">' + d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + " · " + detail + "</p></div>" +
-          (w.finished_at ? '<span class="badge badge--good">Done ✓</span>' : '<span class="badge">Partial</span>') + "</div></a>";
+          '<p class="dim">' + esc(A.dayDate(w.started_at)) + " · " + detail + "</p></div>" +
+          // Everything here is done unless it says otherwise: only the exception gets a badge.
+          (w.finished_at ? "" : '<span class="badge">Partial</span>') + "</div></a>";
       }).join("") + "</div>" : (empty.length ? "" : '<p class="dim">Nothing logged yet.</p>'));
 
     A.bindRetry(renderHistory);                    // the saved-copy notice's Retry, when there is one

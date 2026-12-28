@@ -84,7 +84,8 @@
     return '<form class="record editable" id="times" novalidate>' +
       '<div class="record__row">' +
         '<div class="record__body">' +
-          '<div class="record__label">' + (w.logged_manually ? "Done ✓ · logged by hand" : "Done ✓") + "</div>" +
+          // Not finished: say so, as History does ("Partial"), not "Done".
+          '<div class="record__label">' + (!w.finished_at ? "Stopped early" : w.logged_manually ? "Done ✓ · logged by hand" : "Done ✓") + "</div>" +
           // Date on one line, times on the next — as on the done day card.
           '<div class="record__when">' +
             '<span class="rv">' + esc(A.dayDate(w.started_at)) + "</span>" +
@@ -500,8 +501,22 @@
     var s = A.sessionByKey(key);
     if (!s) { location.hash = "#/"; return; }
     var resumed = !!(resume && Runner.resume());
-    if (resumed) { /* state restored */ }
-    else {
+    if (!resumed) {
+      /* Another session is paused on this phone (Javier, 28 Dec 2026): Start
+         used to overwrite it without a word, losing the place and leaving its
+         row behind as "Partial". Ask first; the safe answer is to resume. */
+      var paused = Runner.pending();
+      if (paused) {
+        var again = await UI.confirm({ title: paused.title + " is in progress",
+          body: "You are on step " + (paused.i + 1) + " of " + paused.steps.length + ". Starting " +
+            (paused.key === key ? "it again" : s.title) + " discards it and what you logged in it.",
+          confirm: "Discard and start", cancel: "Resume " + paused.title, danger: true });
+        if (A.stale(t)) return;
+        if (!again) { location.hash = "#/run/" + paused.key + "?resume=1"; return; }
+        Runner.abandon();
+      }
+      // Something on screen at once: reading last time's weights can take seconds on one bar of signal.
+      app.innerHTML = '<div class="runner"><p class="runner__starting dim" role="status">Starting ' + esc(s.title) + "…</p></div>";
       var ids = []; s.warmup.exercises.forEach(function (e) { ids.push(e.id); });
       s.blocks.forEach(function (b) { b.exercises.forEach(function (e) { if (e.id) ids.push(e.id); }); });
       var cardio = A.isCardio(s);
