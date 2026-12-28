@@ -95,5 +95,23 @@ check("it counts toward the milestones", P.compute([cdA], [], "2026-10-15").work
 var cbest = [{ workout_id: cdA.id, exercise_id: "c-kb-swing", weight: 16 }, { workout_id: cdB.id, exercise_id: "c-kb-swing", weight: 20 }];
 check("heavier than ever counts on a cardio day", P.compute([cdA, cdB], cbest, "2026-10-15").byWorkout[cdB.id].points === 110);
 
+console.log("7. weeks made up out of order, and sessions from another block (28 Dec 2026)");
+// Three weeks in a row, the middle one completed LAST (a "Still open" session made up later).
+var o = [w("1.1", "2026-09-14", "2026-09-14T09:00:00Z", 3600), w("1.2", "2026-09-14", "2026-09-16T09:00:00Z", 3600),
+         w("1.1", "2026-09-21", "2026-09-21T09:00:00Z", 3600),
+         w("2.1", "2026-09-28", "2026-09-28T09:00:00Z", 3600), w("2.2", "2026-09-28", "2026-09-30T09:00:00Z", 3600),
+         w("1.2", "2026-09-21", "2026-10-01T09:00:00Z", 3600)];
+r = P.compute(o, [], "2026-10-02");
+check("three full weeks", r.fullWeeks === 3);
+check("the streak is 3 even though the middle week was finished last", r.streak === 3 && r.longest === 3);
+check("the week made up later counts its own run of 2", r.byWorkout[o[5].id].parts.some(function (x) { return x.kind === "week" && x.detail.streak === 2; }));
+// 1.1 done as an extra in a block-6 week: with 6.1 it is NOT a full week.
+var x1 = w("6.1", "2026-12-28", "2026-12-28T09:00:00Z", 3600), x2 = w("1.1", "2026-12-28", "2026-12-29T09:00:00Z", 3600);
+var x3 = w("6.2", "2026-12-28", "2026-12-30T09:00:00Z", 3600);
+r = P.compute([x1, x2], [], "2026-12-30");
+check("a session from another block does not complete the week", r.fullWeeks === 0);
+r = P.compute([x1, x2, x3], [], "2026-12-31");
+check("the week's own second session does", r.fullWeeks === 1 && r.byWorkout[x3.id].parts.some(function (x) { return x.kind === "week"; }));
+
 console.log(failures ? "\n" + failures + " FAILED" : "\nall passed");
 process.exit(failures ? 1 : 0);

@@ -257,7 +257,7 @@
     var wq = ctx.weekStart ? "?w=" + encodeURIComponent(ctx.weekStart) : "";
     var html = topbar(null, ctx.back) + A.savedNotice(ctx.savedAt) +
       '<div class="stack">' +
-        '<div class="eyebrow">' + (A.isCardio(s) ? "Cardio day · " + esc(s.wod.format) : s ? "Block " + s.block + " · session " + s.variant : "Workout") + "</div>" +
+        '<div class="eyebrow">' + esc(A.sessionKicker(s)) + "</div>" +
         "<h1>" + esc(s ? s.title : "Workout " + ctx.key) + "</h1>" +
         (s ? A.intensityHTML(s) : "") +
         (s && s.estimate ? '<p class="dim">' + esc(A.estimateLong(s)) + "</p>" : "") +
@@ -275,7 +275,8 @@
 
     html += '<div class="stack" style="margin-top:var(--space-6)">' +
       (rec
-        ? (s ? '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(s.key) + (spin ? "" : wq) + '">Do it again</a>' : "") +
+        // A new workout, done today: it asks for no week (core.js fileWeek).
+        ? (s ? '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(s.key) + '">Do it again</a>' : "") +
           '<button class="btn btn--quiet btn--block btn--danger-text" type="button" id="del">Delete this workout</button>'
         : '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(ctx.key) + (spin ? "" : wq) + '">' + (spin ? "Start this ride" : "Start this session") + "</a>" +
           '<a class="btn btn--quiet btn--block" href="#/log/' + esc(ctx.key) + wq + '">Did it without the phone? Mark as done</a>') +
@@ -481,12 +482,11 @@
       ev.preventDefault();
       var r = A.timesFrom(f.d.value, f.st.value, f.en.value);
       if (r.error) { err.textContent = r.error; err.hidden = false; return; }
-      var wf = A.weekFor(new Date(f.d.value + "T12:00"));
       var cardio = A.isCardio(s);
       Store.saveWorkout({ id: Store.uuid(), user_id: S.me.id, session_key: s.key, block: s.block,
         kind: cardio ? "cardio" : "plan",
-        // A cardio day is filed under the calendar week it was done in (core.js cardioWeek).
-        week_start: cardio ? A.cardioWeek(new Date(f.d.value + "T12:00")) : weekStart || (wf.week ? wf.week.start : null),
+        // Filed under the week of the date typed, or the card's week (core.js fileWeek).
+        week_start: A.fileWeek(s, weekStart, new Date(f.d.value + "T12:00")),
         started_at: r.start, finished_at: r.end, duration_seconds: r.seconds, logged_manually: true });
       f.querySelector("button[type=submit]").disabled = true;
       // Wait for the upload (if online) so Home shows the day as done at once.
@@ -502,15 +502,13 @@
     var resumed = !!(resume && Runner.resume());
     if (resumed) { /* state restored */ }
     else {
-      var wf = A.weekFor(A.today());
       var ids = []; s.warmup.exercises.forEach(function (e) { ids.push(e.id); });
       s.blocks.forEach(function (b) { b.exercises.forEach(function (e) { if (e.id) ids.push(e.id); }); });
       var cardio = A.isCardio(s);
       var got = await Promise.all([Store.lastForExercises(ids, S.me.id), cardio ? Store.lastScore(key, S.me.id) : null]);
       if (A.stale(t)) return;
       Runner.start(key, { userId: S.me.id, last: got[0], lastScore: got[1],
-        // A cardio day is filed under the calendar week it is done in (core.js cardioWeek).
-        weekStart: cardio ? A.cardioWeek(A.today()) : weekStart || (wf.week ? wf.week.start : null) });
+        weekStart: A.fileWeek(s, weekStart) });       // the week it counts for (core.js)
     }
     app.innerHTML = '<div class="runner" id="runner"></div>';
     Runner.mount(document.getElementById("runner"), function (result) {

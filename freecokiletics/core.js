@@ -241,12 +241,41 @@ window.App = (function () {
       return p.name + " " + (p.estimated ? "~" : "") + p.minutes + " min" + (p.optional ? " (optional)" : "");
     }).join(" · ") + ". “~” is our estimate: that part has no clock.";
   }
+  // The small line above a session's title, wherever it is shown in full.
+  function sessionKicker(s) {
+    return isCardio(s) ? "Cardio day · " + s.wod.format : s ? "Block " + s.block + " · session " + s.variant : "Workout";
+  }
   // "Workout 1.1", "Puyol" — or the bare key for one no longer in the programme.
   function sessionTitle(k) { var s = sessionByKey(k); return s ? s.title : "Workout " + k; }
   /* A cardio day is filed under the calendar week it was done in — not a plan
      week, since it belongs to no block. Plan weeks start on Mondays too, so it
      lands on the week screen it was done in (Home's "Extra" line). */
   function cardioWeek(d) { return isoDate(mondayOf(d)); }
+  /* How far back a session can still be caught up: Home's "Still open" list
+     looks this many weeks behind (views/home.js), and a session started from
+     a week that far back still counts for THAT week. Javier trains one
+     session one week and three the next (12 Sep 2026), so a session left over
+     from a week or two ago is one he will make up; older than that is history. */
+  var CATCH_UP_WEEKS = 3;
+  /* The week a workout is filed under (Javier, 28 Dec 2026: "if I do a workout
+     from an old period such as 1.1 while I'm on period 6, it won't appear on
+     this week"). A workout belongs to the week it is DONE in, where the week
+     screen lists it — as one of the week's two days, or as an extra line.
+     The one exception is the week asked for by the card it was started from
+     (`asked`, the ?w= on the link), and only when that is a real choice about
+     the plan: this session is one of that week's two, and the week is not
+     further back than the catch-up window — so doing next week's session
+     early, or making up last week's, still marks that week. Anything older is
+     simply a workout done today. */
+  function fileWeek(s, asked, when) {
+    var d = when || today(), wf = weekFor(d);
+    var doneIn = !isCardio(s) && wf.status === "now" ? wf.week.start : cardioWeek(d);
+    if (!asked || isCardio(s) || !s) return doneIn;
+    var w = S.WEEKS.find(function (x) { return x.start === asked; });
+    if (!w || w.block !== s.block) return doneIn;
+    var earliest = mondayOf(d); earliest.setDate(earliest.getDate() - 7 * CATCH_UP_WEEKS);
+    return asked >= isoDate(earliest) ? asked : doneIn;
+  }
 
   // ---------------------------------------------------------------- chrome
   function topbar(title, back, menu) {
@@ -441,7 +470,7 @@ window.App = (function () {
     dur: dur, durSpoken: durSpoken, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
     fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, longDate: longDate,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
-    weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, sessionTitle: sessionTitle,
+    weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,
     topbar: topbar, renderSetup: renderSetup, loadError: loadError, bindRetry: bindRetry, savedNotice: savedNotice,
     isInstalled: isInstalled, installCard: installCard, bindInstall: bindInstall, syncBadge: syncBadge,

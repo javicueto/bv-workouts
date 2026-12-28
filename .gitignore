@@ -18,8 +18,15 @@ __pycache__/
 
 # Look-and-feel mockups (the two Court/Programme directions, the card-shade
 # picker). Kept on this Mac as the record of what was compared; NOT in the
-# public repo and NOT on the published site (Javier, 12 Sep 2026).
-tests/
+# public repo and NOT on the published site (Javier, 12 Sep 2026). Named tests/
+# until 28 Dec 2026, when tests/ became the app's own tests.
+mockups/
+
+# The app's tests (tests/, public) need Playwright from npm; what npm and a
+# test run leave behind stays local.
+node_modules/
+test-results/
+playwright-report/
 
 # PRIVATE — never in the public repo (Javier, 12 Sep 2026). The project notes
 # hold account and security facts, the archive holds a friend’s personal

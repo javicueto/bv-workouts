@@ -845,13 +845,13 @@ window.Runner = (function () {
     return '<p class="vstatus' + cls + '">' + icon + esc(text) + "</p>";
   }
   function showOverview() {
-    var session = P.sessions.find(function (s) { return s.key === state.key; });
+    var session = window.App.sessionByKey(state.key);       // a plan session, a cardio day or a ride
     if (!session || !window.App.sessionSections) return;
     var ov = document.createElement("div");
     ov.className = "overview";
     ov.innerHTML = '<div class="overview__inner">' +
         '<div class="row overview__bar"><div class="grow">' +
-          '<div class="eyebrow">Block ' + esc(session.block) + " · session " + esc(session.variant) + "</div>" +
+          '<div class="eyebrow">' + esc(window.App.sessionKicker(session)) + "</div>" +
           '<h1 class="overview__title">' + esc(state.title) + "</h1></div>" +
         '<button class="btn btn--ghost btn--quit" type="button" data-close aria-label="Close">' + ICONS.xmark + "</button></div>" +
         window.App.sessionSections(session, { status: partStatus }) +

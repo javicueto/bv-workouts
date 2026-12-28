@@ -3,12 +3,10 @@
   "use strict";
   var A = window.App, S = A.S, V = A.views, esc = A.esc, app = A.app, topbar = A.topbar;
 
-  /* How far back "still open" looks. Javier trains 1 one week and 3 the next
-     (12 Sep 2026), so a session left over from a week or two ago is something
-     he will actually make up; one from two months ago is history, and a
-     notice that never clears is a notice nobody reads. Three weeks also means
-     the list empties itself — there is nothing to dismiss. */
-  var BACKLOG_WEEKS = 3;
+  /* How far back "still open" looks: the catch-up window (core.js). A notice
+     that never clears is a notice nobody reads, and three weeks means the
+     list empties itself — there is nothing to dismiss. */
+  var BACKLOG_WEEKS = A.CATCH_UP_WEEKS;
 
   /* Chevron icons with a word under them (Javier, 13 Sep 2026: a typed "‹"
      read as an underlined character, not a control). The word is short —
@@ -131,26 +129,31 @@
                 '<a class="btn btn--primary" href="#/run/' + esc(s.key) + wq + '">Start</a>') +
           "</div>" +
           "</div>";
-      }).join("") + "</div>" + extrasHTML(done) + "</div>";
+      }).join("") + "</div>" + extrasHTML(done, sessions) + "</div>";
     return html;
   }
 
-  /* Cardio days done this week (Javier, 18 Oct 2026: "yes, as an extra
-     line"): one line each under the two days, opening that workout. They
-     never fill Day 1 / Day 2 and never appear in "Still open" — those read
-     the plan's own session keys only. */
-  function extrasHTML(done) {
-    var runs = [];
+  /* Everything done this week that is not one of its two days, one line each
+     under them, opening that workout: cardio days (Javier, 18 Oct 2026: "yes,
+     as an extra line") and plan sessions from another block (28 Dec 2026: a
+     1.1 done while on block 6 was filed and shown nowhere). They never fill
+     Day 1 / Day 2 and never appear in "Still open" — those read the week's
+     own session keys only. */
+  function extrasHTML(done, sessions) {
+    var runs = [], own = {};
+    sessions.forEach(function (s) { own[s.key] = true; });
     Object.keys(done).forEach(function (k) {
+      if (own[k]) return;
       var s = A.sessionByKey(k);
-      if (A.isCardio(s)) done[k].runs.forEach(function (r) { runs.push({ s: s, r: r }); });
+      done[k].runs.forEach(function (r) { runs.push({ s: s, key: k, r: r }); });
     });
     if (!runs.length) return "";
     runs.sort(function (a, b) { return a.r.started_at < b.r.started_at ? -1 : 1; });
     return '<ul class="extras">' + runs.map(function (x) {
       return '<li><a class="extras__row" href="#/h/' + esc(x.r.id) + '">' +
         '<span class="extras__tag">Extra</span>' +
-        '<span class="grow"><b>' + esc(x.s.title) + "</b> ✓ " + '<span class="dim">' + esc(x.s.wod.format) + "</span></span>" +
+        '<span class="grow"><b>' + esc(A.sessionTitle(x.key)) + "</b> ✓ " +
+          '<span class="dim">' + esc(A.isCardio(x.s) ? x.s.wod.format : x.s ? "Block " + x.s.block : "") + "</span></span>" +
         '<span class="faint">' + esc(A.dayDate(x.r.started_at)) + "</span></a></li>";
     }).join("") + "</ul>";
   }

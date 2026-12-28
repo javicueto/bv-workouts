@@ -68,7 +68,13 @@
     var bestsBy = {};
     (bests || []).forEach(function (b) { (bestsBy[b.workout_id] = bestsBy[b.workout_id] || []).push(b); });
     var total = 0, count = 0, maxEver = {}, lastTimed = {}, weekDone = {};
-    var streak = 0, longest = 0, lastFull = null, fullWeeks = 0;
+    var longest = 0, fullWeeks = 0, fullAt = {};
+    // How many full weeks in a row end at this one.
+    function runEndingAt(day) {                      // fullAt is keyed by dayNumber(week_start)
+      var n = 0;
+      while (fullAt[day]) { n++; day -= 7; }
+      return n;
+    }
     var byWorkout = {}, events = [];
 
     list.forEach(function (w) {
@@ -94,15 +100,21 @@
       });
       if (pbs.length) add("best", RULES.best * pbs.length, { bests: pbs });
 
+      /* A full week is both of ONE block's sessions under the same week — a
+         session from another block done that week is an extra, not half a
+         week (28 Dec 2026). The streak is read from which weeks are full, not
+         from the order they were finished in: making up last week after this
+         week is done used to reset it. */
       if (w.week_start && !cardio) {
-        var seen = weekDone[w.week_start] || (weekDone[w.week_start] = {});
+        var wk = w.week_start + "|" + String(w.session_key).split(".")[0];
+        var seen = weekDone[wk] || (weekDone[wk] = {});
         var had = Object.keys(seen).length;
         seen[w.session_key] = true;
-        if (had === 1 && Object.keys(seen).length === 2) {        // this one completes the week
-          streak = lastFull != null && dayNumber(w.week_start) - dayNumber(lastFull) === 7 ? streak + 1 : 1;
-          longest = Math.max(longest, streak);
-          lastFull = w.week_start; fullWeeks++;
-          add("week", RULES.week + RULES.weekStep * (streak - 1), { streak: streak, week: w.week_start });
+        var day = dayNumber(w.week_start);
+        if (had === 1 && Object.keys(seen).length === 2 && !fullAt[day]) {   // this one completes the week
+          fullAt[day] = true; fullWeeks++;
+          var run = runEndingAt(day);
+          add("week", RULES.week + RULES.weekStep * (run - 1), { streak: run, week: w.week_start });
         }
       }
 
@@ -118,8 +130,11 @@
       if (t1.index > t0.index) events.push({ kind: "status", workout_id: w.id, at: w.finished_at, pts: 0, detail: { name: t1.name, level: t1.level, icon: t1.icon } });
     });
 
-    var alive = lastFull != null && today && dayNumber(today) - dayNumber(lastFull) <= 13;
-    return { total: total, tier: tierFor(total), streak: alive ? streak : 0, longest: longest,
+    var fullDays = Object.keys(fullAt).map(Number).sort(function (a, b) { return a - b; });
+    var lastFull = fullDays[fullDays.length - 1];
+    fullDays.forEach(function (d) { longest = Math.max(longest, runEndingAt(d)); });
+    var alive = lastFull != null && today && dayNumber(today) - lastFull <= 13;
+    return { total: total, tier: tierFor(total), streak: alive ? runEndingAt(lastFull) : 0, longest: longest,
              fullWeeks: fullWeeks, workouts: count, byWorkout: byWorkout, events: events };
   }
 

@@ -132,7 +132,7 @@ was used. If that video ever looks like the wrong variation, change the id in
 ## How it looks
 
 Both the reference site and the app use the same look, picked on 12 Sep 2026
-from two directions mocked up in `tests/` (kept on Javier's Mac only — not in
+from two directions mocked up in `mockups/` (kept on Javier's Mac only — not in
 the repo, not published): dark warm ground, a condensed
 industrial face for anything you glance at, one signal orange. The fonts live in
 `fonts/` rather than being loaded from Google — the app has to work in a gym
