@@ -56,3 +56,23 @@ test("Pause stops the clock and Resume carries on", async ({ app, page }) => {
   const secs = (t) => t.split(":").reduce((a, x) => a * 60 + Number(x), 0);
   expect(secs(after) - secs(before)).toBeLessThan(10);            // the two paused minutes don't count
 });
+
+test("the header says which part you are on and about how long is left, with segments sized by length", async ({ app, page }) => {
+  await page.clock.install();
+  await app.open("#/run/6.2");
+  await page.clock.fastForward(5000);
+  const line = page.locator(".progress__line");
+  await expect(line).toContainText("Part 1 of 8");
+  await expect(line).toContainText(/about \d+ min left/);
+  const before = Number((await line.textContent()).match(/about (\d+) min/)[1]);
+  // Parts differ in length, so their segments differ in width.
+  const widths = await page.locator(".progress i").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  expect(new Set(widths).size).toBeGreaterThan(2);
+  // One part later: the next part, and less time left.
+  await page.locator('.runner [data-act="next"]').click();
+  await page.clock.fastForward(4000);
+  await expect(line).toContainText("Part 2 of 8");
+  const after = Number((await line.textContent()).match(/about (\d+) min/)[1]);
+  expect(after).toBeLessThan(before);
+  if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/progress-round.png" });
+});

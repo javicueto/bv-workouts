@@ -1,6 +1,6 @@
 # Francesco’s Beach Volleyball Workouts — local copy of the TrueCoach programme
 
-A single static page listing the training programme (workouts 1.1 → 9.2) with every
+A single static page listing the training programme (workouts 0.1 → 8.2) with every
 exercise video stored locally. Opens straight from Finder, works with no internet.
 
 **On this Mac:** double-click `index.html` — opens instantly, works offline, plays the
@@ -113,8 +113,10 @@ scripts/
   make_previews.py     turn new videos into looping previews
   build_site.py        export → data/workouts.js
   git-hooks/           refuse a commit that would publish an email address or a
-                       private file — enable once per clone:
+                       private file, and run the tests before a push to main —
+                       enable once per clone:
                        git config core.hooksPath scripts/git-hooks
+tests/                browser tests of the training app (see Tests below)
 logs/                 download logs
 ```
 
@@ -162,11 +164,19 @@ home-screen icon.
 
 **How a session runs.** This week’s Day 1 / Day 2 are on the home screen. Tap one:
 the warm-up is a grid of moving thumbnails; after that, each screen is one round
-with every movement of that round on it (A1 + A2 together). Type the weight,
-swipe left (or tap Done) and the rest timer starts — halfway “dong”, a double
-beep at 10 seconds, then 3-2-1-go. Skip or +30″ if needed. Blocks with no rest
+with every movement of that round on it (A1 + A2 together). Type the weight if
+you want it kept, tap Done and the rest timer starts — a tone halfway, a double
+beep at 10 seconds, then 3-2-1-go. Skip or +30 sec if needed. Blocks with no rest
 written (core, shoulder) go straight to the next round with no timer. Tabata runs
-itself: 8 × 20″ work / 10″ rest.
+itself: 8 × 20 sec work with 10 sec rests. The top of every screen shows which
+part of the workout you are on and about how long is left; tapping the session’s
+name opens the whole workout.
+
+**Which week a workout counts for.** The week it is done in. A session that is
+not one of that week’s two days (a cardio day, or an old session done again)
+shows under them as an extra line. The exception is a session started from
+another week’s card when that is a real choice about the plan: next week’s done
+early, or one from the last three weeks made up now, counts for that week.
 
 **What is saved.** Every set’s weight and reps, per session. Next time, last
 time’s weight is pre-filled. If the gym has no signal, sets queue on the phone
@@ -184,8 +194,11 @@ is kept in `_archive/` on Javier’s Drive, which is not part of the public repo
 
 **Where the data lives.** Three tables, `freeco_workouts`, `freeco_sets` and
 `freeco_plans`, in the **Maky** Supabase project (the free plan allows only two
-projects). Row-level security means each account only ever sees its own data;
-anonymous sessions are refused, and only accounts on the members list can use
+projects), plus the members list and the Social tables (names, reactions,
+comments). Row-level security means each account can only WRITE its own data.
+Members can READ each other’s finished workouts and weights (that is what the
+Social feed and the league are built from); plans stay private to each account.
+Anonymous sessions are refused, and only accounts on the members list can use
 Cokiletics at all (see *Letting a friend use Cokiletics* below). Schema history is in `freecokiletics/db/` —
 migrations 001–003 still say `javiplan_` because that is what they did at the
 time; 004 renames the tables. Never rewrite an applied migration.
@@ -249,8 +262,30 @@ Ask Claude to do steps 1, 3 and 4 — it takes a few minutes.
    ```
 4. **Turn sign-up off again**: `allowSignup: false`, bump `CACHE`, push.
 5. **Your friend opens the app again** (from the home screen, twice if it was
-   already open), sets up their plan, and starts. Their plan and logs are
-   private to them — nobody else can see them, Javier included.
+   already open), sets up their plan, and starts. Their plan is private to
+   them. Their finished workouts and weights are visible to the other members
+   in Social — tell them so before they start.
+
+### Tests
+
+```
+npm install            once per clone (test tooling only; the sites need nothing installed)
+npx playwright install chromium     once per Mac
+npm test               the two Node tests, the CSS check and the browser tests
+```
+
+The browser tests (`tests/*.spec.js`) open the real app in a phone-sized Chromium
+against a stand-in server kept in the page (`tests/support/fake-supabase.js`), so
+they need no password and write nothing to real data. They cover: Home and the
+week; a plan session from Start to Save; which week a workout is filed under; a
+Tabata’s sound cues and how loud each cue is on a phone speaker; a cardio session
+and the whole-workout view; History and a workout’s record; the plan editor; sign
+in and the members check; every session screen at four phone sizes; and automated
+accessibility checks in both themes.
+
+They run by themselves before every push to `main` (`scripts/git-hooks/pre-push`,
+which stops the push if one fails) and again on GitHub after it
+(`.github/workflows/tests.yml`).
 
 ### Removing someone, or checking who is in
 

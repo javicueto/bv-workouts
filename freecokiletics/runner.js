@@ -299,9 +299,39 @@ window.Runner = (function () {
   }
 
   // ---------------------------------------------------------------- chrome
+  /* Where you are in the workout (Javier, 28 Dec 2026: "difficult to track
+     where am I … how much left"): one segment per part, as WIDE as the part
+     is long, and under it the same in words — which part of how many, and
+     about how long is left. The times are estimates (stepSeconds): a timed
+     part is exact, a round is a guess at how long its movements take. */
+  var WARMUP_SECONDS = 300, MOVE_SECONDS = 45;
+  function stepSeconds(st) {
+    if (st.kind === "rest") return st.seconds;
+    if (st.kind === "intervals") return st.seconds || st.phases.reduce(function (n, p) { return n + p.sec; }, 0);
+    if (st.kind === "tabata") { var c = st.tabata.cycles || 8; return c * st.tabata.work_seconds + (c - 1) * st.tabata.rest_seconds; }
+    if (st.kind === "warmup") return WARMUP_SECONDS;
+    if (st.kind === "round") {
+      return st.items.reduce(function (n, it) {
+        var e = it.exercise, sides = e.per_side ? 2 : 1;
+        return n + (e.seconds ? e.seconds * (e.holds || 1) : MOVE_SECONDS) * sides;
+      }, 0);
+    }
+    return 0;
+  }
   function progressBar(step) {
-    return '<div class="progress" aria-hidden="true">' + state.segments.map(function (s, ix) {
-      return '<i class="' + (ix < step.seg ? "done" : ix === step.seg ? "now" : "") + '"></i>'; }).join("") + "</div>";
+    var perSeg = state.segments.map(function () { return 0; }), left = 0;
+    state.steps.forEach(function (st, n) {
+      var sec = stepSeconds(st);
+      if (st.seg < perSeg.length) perSeg[st.seg] += sec;
+      if (n >= state.i) left += sec;
+    });
+    var mins = Math.round(left / 60), last = step.seg >= state.segments.length;
+    return '<div class="progress-wrap">' +
+      '<div class="progress" aria-hidden="true">' + state.segments.map(function (s, ix) {
+        return '<i class="' + (ix < step.seg ? "done" : ix === step.seg ? "now" : "") + '" style="flex-grow:' + Math.max(1, Math.round(perSeg[ix])) + '"></i>'; }).join("") + "</div>" +
+      '<div class="progress__line"><span>' + (last ? "All " + state.segments.length + " parts done" : "Part " + (step.seg + 1) + " of " + state.segments.length) + "</span>" +
+        "<span>" + (last ? "" : mins >= 1 ? "about " + mins + " min left" : "almost done") + "</span></div>" +
+    "</div>";
   }
   function header(step, sub, tone) {
     return '<div class="row">' +

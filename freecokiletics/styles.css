@@ -265,8 +265,15 @@ a.card--tap { color: inherit; text-decoration: none; }
 /* Home's first paint, before the server has said what is done this week. */
 .week-checking { margin: 0 0 var(--space-3); font-size: 14px; }
 
+/* One segment per part of the workout, as wide as the part is long (its
+   flex-grow is set by runner.js), with the same in words under it. */
+/* It sits closer to the header and the body than the runner's own gap: the
+   line of words must not cost the round screens their fit at 375 × 812
+   (tests/sizes.spec.js). */
+.progress-wrap { display: grid; gap: var(--space-1); margin: calc(-1 * var(--space-2)) 0; }
 .progress { display: flex; gap: 4px; height: 4px; }
-.progress i { flex: 1; background: var(--line); border-radius: 2px; }
+.progress i { flex: 1 1 0; min-width: 6px; background: var(--line); border-radius: 2px; }
+.progress__line { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 12px; line-height: 1.25; color: var(--text-dim); }
 .progress i.done { background: var(--accent); }
 .progress i.now  { background: var(--accent); opacity: .5; }
 
@@ -660,6 +667,7 @@ body.is-resting .runner :is(.eyebrow, .thumb__name b) { color: var(--rest-ink); 
 body.is-resting .runner .rest__after { border-color: var(--rest-line-strong); }
 body.is-resting .runner .progress i { background: var(--rest-line); }
 body.is-resting .runner .progress i.done, body.is-resting .runner .progress i.now { background: var(--rest-ink); }
+body.is-resting .runner .progress__line { color: var(--rest-ink-dim); }
 body.is-resting .runner .rest__ring .track { stroke: var(--rest-line); }
 body.is-resting .runner .rest__ring .arc { stroke: var(--rest-ink); }
 body.is-resting .runner .rest__ring .arc.final { stroke: var(--rest-arc-final); }   /* last 10 s */

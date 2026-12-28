@@ -1,0 +1,28 @@
+#!/bin/sh
+# Enable once per clone:  git config core.hooksPath scripts/git-hooks
+# Runs every test before a push to main, the branch GitHub Pages publishes, and
+# stops the push if one fails (28 Dec 2026): what reaches the phone has passed.
+# Other branches push untested. Bypass deliberately with --no-verify.
+main=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] && main=1
+done
+[ "$main" -eq 1 ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# The desktop app's git may not have node on its PATH: load nvm if npm is missing.
+if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; fi
+if ! command -v npm >/dev/null 2>&1; then
+  echo "pre-push: refused — npm not found, so the tests could not run. Install Node, or push with --no-verify."
+  exit 1
+fi
+if [ ! -d node_modules/@playwright/test ]; then
+  echo "pre-push: refused — the test tooling is not installed. Run: npm install && npx playwright install chromium"
+  exit 1
+fi
+echo "pre-push: running the tests before publishing…"
+if ! npm test --silent; then
+  echo "pre-push: refused — a test failed. Nothing was pushed."
+  exit 1
+fi
+exit 0
