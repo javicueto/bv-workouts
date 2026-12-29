@@ -121,3 +121,34 @@ test("starting a session while another is paused asks first, and Resume keeps it
   await expect(page.locator(".runner .head-title")).toHaveText("Workout 6.2");
   expect(await page.evaluate(() => Runner.current().i)).toBe(1);              // where it was left
 });
+
+test("small controls are still full tap targets, and one icon button draws them all", async ({ app, page }) => {
+  const done = finishedWorkout("6.1", weekStart(0));
+  await app.open("#/plan/edit", { seed: { freeco_workouts: [done] } });
+  // The plan's − / + are the shared icon button, with an icon, not a typed glyph.
+  const step = page.getByRole("button", { name: "More weeks for block 3" });
+  await expect(step).toHaveClass(/iconbtn/);
+  await expect(step.locator("svg")).toHaveCount(1);
+  const box = await step.boundingBox();
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  // A record being edited: its boxes, Cancel and Save are all 44px tall.
+  await app.go("#/h/" + done.id);
+  await page.locator("[data-edit]").first().click();
+  for (const sel of ["#times input[name=d]", "#times [data-cancel]", "#times .edit-save"]) {
+    expect((await page.locator(sel).boundingBox()).height, sel).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("the coach's note is a plain box with a label, never a coloured stripe", async ({ app, page }) => {
+  await app.open("#/view/6.2");
+  const note = page.locator(".note").first();
+  await expect(note.locator(".note__by")).toHaveText("Coach");
+  const edge = await note.evaluate((el) => { const c = getComputedStyle(el); return [c.borderLeftWidth, c.boxShadow]; });
+  expect(edge).toEqual(["0px", "none"]);
+});
+
+test("the install card has no decorative icon", async ({ app, page }) => {
+  await app.open("#/");
+  await expect(page.locator(".install-card")).toBeVisible();
+  await expect(page.locator(".install-card svg")).toHaveCount(0);
+});

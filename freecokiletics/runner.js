@@ -158,7 +158,7 @@ window.Runner = (function () {
   function setResting(on) {
     document.body.classList.toggle("is-resting", !!on);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", on ? "#1e5bd6" : Theme.uiColor());
+    if (meta) meta.setAttribute("content", on ? getComputedStyle(document.documentElement).getPropertyValue("--rest").trim() : Theme.uiColor());
   }
 
   /* ONE clock for every timed step (28 Dec 2026) — a rest, a Tabata, a cardio
@@ -528,7 +528,7 @@ window.Runner = (function () {
   function warmupBody(step) {
     var instr = warmupInstruction(step.text);
     return '<section class="screen" id="scr">' +
-        (instr ? '<div class="note">' + esc(instr) + "</div>" : "") +
+        window.App.coachNote(instr) +
         '<div class="thumb-grid">' + step.exercises.map(function (e) {
           return moveThumb({ id: e.id, name: e.name });
         }).join("") + "</div>" +
@@ -650,22 +650,22 @@ window.Runner = (function () {
       (showWeight || needsBox ? '<div class="logpanel" id="log' + ix + '" data-logpanel="' + ix + '" hidden>' : "") +
         // \u2212 and + step 1 kg (Javier, 13 Sep 2026); a half kilo is still typed.
         (showWeight ? '<div class="logfield logfield--step"><label for="w' + ix + '">kg</label>' +
-          '<button class="logstep" type="button" data-wstep="-1" data-for="' + ix + '" aria-label="1 kilo less">' + ICONS.minus + "</button>" +
+          '<button class="iconbtn iconbtn--line" type="button" data-wstep="-1" data-for="' + ix + '" aria-label="1 kilo less">' + ICONS.minus + "</button>" +
           '<input class="input input--sm input--num" id="w' + ix + '" data-w="' + ix + '" inputmode="decimal" placeholder="\u2014" value="' + esc(w) + '">' +
-          '<button class="logstep" type="button" data-wstep="1" data-for="' + ix + '" aria-label="1 kilo more">' + ICONS.plus + "</button>" +
-          '<button class="logok" type="button" data-logdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>" : "") +
+          '<button class="iconbtn iconbtn--line" type="button" data-wstep="1" data-for="' + ix + '" aria-label="1 kilo more">' + ICONS.plus + "</button>" +
+          '<button class="iconbtn iconbtn--accent logok" type="button" data-logdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>" : "") +
         (needsBox
           ? '<div class="logfield"><label for="r' + ix + '">' + (timed ? "sec" : "reps") + "</label>" +
             '<input class="input input--sm input--num" id="r' + ix + '" data-r="' + ix + '" inputmode="numeric" placeholder="' + (it.target.n === "MAX" ? "how many?" : "\u2014") + '" value="' + esc(r) + '">' +
-            '<button class="logok" type="button" data-logdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>"
+            '<button class="iconbtn iconbtn--accent logok" type="button" data-logdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>"
           : "") +
       (showWeight || needsBox ? "</div>" : "") +
       (needsBox ? "" :
         '<div class="logpanel logpanel--reps" data-repsbox="' + ix + '" hidden>' +
           '<div class="logfield"><label for="r' + ix + '">' + (timed ? "sec" : "reps") + "</label>" +
             '<input class="input input--sm input--num" id="r' + ix + '" data-r="' + ix + '" inputmode="numeric" value="' + esc(r) + '" aria-label="' + unitWord + '">' +
-            '<button class="logok" type="button" data-repsdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>" +
-          '<button class="logpanel__reset" type="button" data-repsreset="' + ix + '">Back to ' + esc(target) + "</button>" +
+            '<button class="iconbtn iconbtn--accent logok" type="button" data-repsdone="' + ix + '" aria-label="Done">' + ICONS.check + "</button></div>" +
+          '<button class="textlink textlink--inline logpanel__reset" type="button" data-repsreset="' + ix + '">Back to ' + esc(target) + "</button>" +
         "</div>") +
       "</article>";
   }
@@ -756,8 +756,8 @@ window.Runner = (function () {
     var off = Sound.muted(), stuck = !off && Sound.stuck();
     return '<span class="pause-sound__state' + (stuck ? " is-stuck" : "") + '" role="status">' +
         (off ? "Sound off" : stuck ? "Sound stopped · tap Test" : "Sound on") + "</span>" +
-      (off ? "" : '<button class="btn btn--quiet pause-sound__btn" type="button" data-p="sound-test">' + ICONS.volumeHigh + "Test</button>") +
-      '<button class="btn btn--quiet pause-sound__btn" type="button" data-p="sound-mute">' +
+      (off ? "" : '<button class="btn btn--quiet btn--sm" type="button" data-p="sound-test">' + ICONS.volumeHigh + "Test</button>") +
+      '<button class="btn btn--quiet btn--sm" type="button" data-p="sound-mute">' +
         (off ? ICONS.volumeHigh + "Turn on" : ICONS.volumeXmark + "Mute") + "</button>" +
       mixLine();
   }

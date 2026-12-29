@@ -255,6 +255,12 @@ window.App = (function () {
       return p.name + " " + (p.estimated ? "~" : "") + p.minutes + " min" + (p.optional ? " (optional)" : "");
     }).join(" · ") + ". “~” is our estimate: that part has no clock.";
   }
+  /* The coach's own words above a warm-up, the same box in a running session
+     and on the session's screen: a darker well with a small label saying
+     whose words they are. */
+  function coachNote(text) {
+    return text ? '<div class="note"><span class="note__by">Coach</span>' + UI.esc(text) + "</div>" : "";
+  }
   // The small line above a session's title, wherever it is shown in full.
   function sessionKicker(s) {
     return isCardio(s) ? "Cardio day · " + s.wod.format : s ? "Block " + s.block + " · day " + s.variant : "Workout";
@@ -422,7 +428,7 @@ window.App = (function () {
     var A = window.App, today = new Date().toDateString() === new Date(at).toDateString();
     return '<div class="notice" role="status"><span>Offline · ' + UI.esc(label || "as of") + " " +
       (today ? "" : UI.esc(A.dayDate(at)) + ", ") + UI.esc(A.hhmm(at)) +
-      '</span><button class="btn btn--quiet" type="button" id="retry">Retry</button></div>';
+      '</span><button class="btn btn--quiet btn--sm" type="button" id="retry">Retry</button></div>';
   }
   function loadError(err) {
     var msg = !navigator.onLine ? "You’re offline." : ((err && err.message) || "Couldn’t reach the server.");
@@ -450,8 +456,7 @@ window.App = (function () {
   function installCard() {
     if (isInstalled() || installHidden()) return "";
     return '<div class="card install-card">' +
-      '<div class="install-card__icon">' + ICONS.phone + "</div>" +
-      '<div class="grow"><b>Put Cokiletics on your home screen</b>' +
+      '<div><b>Put Cokiletics on your home screen</b>' +
       '<p class="dim">Opens full-screen, like an app, and works with no signal.</p></div>' +
       '<div class="install-card__actions"><button class="btn btn--primary" id="inst">Add to home screen</button>' +
       '<button class="btn btn--quiet" id="inst-x">Not now</button></div></div>';
@@ -503,7 +508,7 @@ window.App = (function () {
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
     dur: dur, durSpoken: durSpoken, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
-    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, scoreText: scoreText, sessionScore: sessionScore,
+    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,

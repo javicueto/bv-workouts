@@ -8,7 +8,7 @@
   function pwField(id, label, autocomplete) {
     return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
       '<div class="pw-field"><input class="input" id="' + id + '" type="password" autocomplete="' + autocomplete + '" required minlength="6">' +
-      '<button type="button" class="pw-toggle" data-pw="' + id + '" aria-label="Show password" aria-pressed="false">' + ICONS.eye + "</button></div></div>";
+      '<button type="button" class="iconbtn pw-toggle" data-pw="' + id + '" aria-label="Show password" aria-pressed="false">' + ICONS.eye + "</button></div></div>";
   }
   function bindPwToggles() {
     app.querySelectorAll("[data-pw]").forEach(function (b) {

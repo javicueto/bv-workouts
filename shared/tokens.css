@@ -67,7 +67,18 @@
   --danger:      #ff6b6b;
   --danger-text: #ff8c8c;     /* form errors — readable on the dark ground */
   --shadow:      #000a;
+  --scrim:       #0008;     /* the veil behind a dialog */
+  --media-bg:    #000;      /* behind a preview or video while it loads: black in both themes */
   --ui-bg:       #141110;     /* the phone's status bar — MUST equal --bg */
+
+  /* Type scale (29 Dec 2026): the app had 32 sizes; these seven carry all
+     text. --fs-micro is ONLY for short uppercase tags and the names under
+     preview tiles; anything read as a sentence starts at --fs-xs. The big
+     numerals (countdowns, points) stay one-off clamps where they are used.
+     An input needs --fs-md or more, or iOS zooms on focus. */
+  --fs-micro: 11px;
+  --fs-xs: 12px;  --fs-sm: 14px;  --fs-md: 16px;  --fs-lg: 18px;
+  --fs-xl: 22px;  --fs-2xl: 26px; --fs-3xl: 32px;
 
   --radius:    16px;
   --radius-sm: 10px;

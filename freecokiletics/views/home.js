@@ -19,7 +19,7 @@
   function weekBtn(target, dir) {
     if (!target) return "<span></span>";
     return '<a class="week-nav__btn" href="#/week/' + target.start + '" data-dir="' + dir + '" aria-label="' + (dir < 0 ? "Previous" : "Next") + ' week">' +
-      '<span class="week-nav__icon">' + (dir < 0 ? ICONS.chevronLeft : ICONS.chevronRight) + "</span>" +
+      '<span class="iconbtn iconbtn--line week-nav__icon">' + (dir < 0 ? ICONS.chevronLeft : ICONS.chevronRight) + "</span>" +
       '<span class="week-nav__word" aria-hidden="true">' + (dir < 0 ? "Previous" : "Next") + "</span></a>";
   }
 
@@ -80,9 +80,9 @@
         '<div class="week-nav__label"><b>' + esc(label) + "</b><span>" + A.fmtRange(w.start) + "</span></div>" +
         weekBtn(nextW, 1) +
       "</div>" +
-      (ix !== nowWf.index && nowWf.week ? '<a class="week-nav__today" href="#/">Back to this week</a>' : "") +
+      (ix !== nowWf.index && nowWf.week ? '<a class="textlink textlink--inline week-nav__today" href="#/">Back to this week</a>' : "") +
       (doneErr ? '<div class="notice" role="status"><span>' + (navigator.onLine ? "Couldn’t check what’s done this week." : "Offline — done sessions can’t be checked.") +
-                 '</span><button class="btn btn--quiet" type="button" id="retry">Retry</button></div>' : "") +
+                 '</span><button class="btn btn--quiet btn--sm" type="button" id="retry">Retry</button></div>' : "") +
       // First paint, nothing known yet: say so rather than show every day as not done.
       (checking ? '<p class="faint week-checking" role="status">Checking what’s done…</p>' : "") +
       // Offline with a saved copy: the done cards are real, and dated.
@@ -135,7 +135,7 @@
             // the same bottom-right place as Start, as a secondary button.
             (d
               ? '<a class="btn btn--ghost" href="#/run/' + esc(s.key) + wq + '">Do it again</a>'
-              : '<a class="day-card__link" href="#/log/' + esc(s.key) + wq + '">Mark as done</a>' +
+              : '<a class="textlink day-card__link" href="#/log/' + esc(s.key) + wq + '">Mark as done</a>' +
                 '<a class="btn btn--primary" href="#/run/' + esc(s.key) + wq + '">Start</a>') +
           "</div>" +
           "</div>";
@@ -233,7 +233,6 @@
       if (swipeEl) {
         if (S.weekSwipe === "seamless") {
           S.weekSwipe = 0;
-          document.documentElement.classList.remove("is-paging");
         } else if (S.weekSwipe) {
           swipeEl.classList.add(S.weekSwipe > 0 ? "is-in-next" : "is-in-prev");
           S.weekSwipe = 0;
@@ -241,7 +240,6 @@
           // is none to end (reduced motion) — whichever comes first.
           var landed = function () {
             swipeEl.classList.remove("is-in-next", "is-in-prev");   // or its end state blocks the next slide
-            document.documentElement.classList.remove("is-paging");
           };
           swipeEl.addEventListener("animationend", landed, { once: true });
           setTimeout(landed, 400);

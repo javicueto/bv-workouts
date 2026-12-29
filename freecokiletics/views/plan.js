@@ -22,10 +22,11 @@
           '<div class="card stack">' +
             blocks.map(function (b, i) {
               return '<div class="plan-row"><div class="grow"><b>Block ' + b.block + "</b>" +
-                (A.PHASE[b.block] ? ' <span class="dim">· ' + esc(A.PHASE[b.block]) + "</span>" : "") + "</div>" +
-                '<div class="stepper"><button class="btn btn--ghost" data-d="-1" data-i="' + i + '" aria-label="Fewer weeks for block ' + b.block + '">−</button>' +
+                // The phase on its own line: beside the name it broke after the dot at 320px.
+                (A.PHASE[b.block] ? '<span class="dim plan-row__phase">' + esc(A.PHASE[b.block]) + "</span>" : "") + "</div>" +
+                '<div class="stepper"><button class="iconbtn iconbtn--line" type="button" data-d="-1" data-i="' + i + '" aria-label="Fewer weeks for block ' + b.block + '">' + ICONS.minus + "</button>" +
                 '<span class="stepper__n">' + b.weeks + ' <small>wk</small></span>' +
-                '<button class="btn btn--ghost" data-d="1" data-i="' + i + '" aria-label="More weeks for block ' + b.block + '">+</button></div></div>';
+                '<button class="iconbtn iconbtn--line" type="button" data-d="1" data-i="' + i + '" aria-label="More weeks for block ' + b.block + '">' + ICONS.plus + "</button></div></div>";
             }).join("") +
           "</div>" +
           '<div class="card"><div class="eyebrow">That gives you</div><p id="sum"></p></div>' +

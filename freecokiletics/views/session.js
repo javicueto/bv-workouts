@@ -70,9 +70,9 @@
      edit, check = confirm). Which ones show is CSS, from .is-editing. */
   function editActs(what) {
     return '<div class="edit-acts">' +
-      '<button class="btn btn--quiet" type="button" data-edit aria-label="Edit ' + what + '">' + ICONS.pen + "Edit</button>" +
-      '<button class="btn btn--ghost btn--icon edit-cancel" type="button" data-cancel aria-label="Cancel">' + ICONS.xmark + "</button>" +
-      '<button class="btn btn--primary edit-save" type="submit">' + ICONS.check + "Save</button>" +
+      '<button class="btn btn--quiet btn--sm" type="button" data-edit aria-label="Edit ' + what + '">' + ICONS.pen + "Edit</button>" +
+      '<button class="iconbtn iconbtn--line edit-cancel" type="button" data-cancel aria-label="Cancel">' + ICONS.xmark + "</button>" +
+      '<button class="btn btn--primary btn--sm edit-save" type="submit">' + ICONS.check + "Save</button>" +
       "</div>";
   }
 
@@ -142,7 +142,7 @@
               : "") +
           "</span>" +
           (rounds > 1 && !byRound
-            ? '<span class="vweights__more re"><button class="vweights__toggle" type="button" data-toggle>' + BY_ROUND + "</button></span>"
+            ? '<span class="vweights__more re"><button class="textlink textlink--accent" type="button" data-toggle>' + BY_ROUND + "</button></span>"
             : "") +
           "</li>";
       }).join("") + "</ul></form>";
@@ -160,7 +160,7 @@
     return '<section class="vsec cardio-wod"><h2 class="vsec__h">The WOD</h2>' +
       '<p class="cardio-wod__line"><span class="cardio-wod__k">' + (w.source === "Javier" ? "As you did it" : "As published") + "</span>" +
         "“" + esc(w.original) + "”" +
-        (link ? ' <a class="cardio-wod__src" href="' + esc(w.source) + '" target="_blank" rel="noopener">Source ' + ICONS.external + "</a>" : "") + "</p>" +
+        (link ? ' <a class="textlink textlink--inline cardio-wod__src" href="' + esc(w.source) + '" target="_blank" rel="noopener">Source ' + ICONS.external + "</a>" : "") + "</p>" +
       (w.changes ? '<p class="cardio-wod__line"><span class="cardio-wod__k">This version</span>' + esc(w.changes) + "</p>" : "") +
       "</section>";
   }
@@ -221,7 +221,7 @@
         return t !== "" && wNames.indexOf(t) === -1;
       }).join("\n");
       html += '<section class="vsec"><h2 class="vsec__h">Warm-up</h2>' + status("W") +
-        (wText ? '<p class="note">' + esc(wText) + "</p>" : "") +
+        A.coachNote(wText) +
         '<div class="vgrid">' + (s.warmup.exercises || []).map(function (e) {
           return thumb(e, A.cueHTML(e.name));
         }).join("") + "</div></section>";

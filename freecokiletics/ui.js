@@ -162,7 +162,7 @@ window.UI = (function () {
     ov.className = "zoom";
     ov.innerHTML = (src ? '<img src="' + esc(src) + '" alt="">' : "") +
       '<div class="zoom__name">' + esc(name || "") + "</div>" +
-      (youtubeId ? '<a class="zoom__yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(youtubeId) +
+      (youtubeId ? '<a class="textlink zoom__yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(youtubeId) +
         '" target="_blank" rel="noopener">' + ICONS.external + "Full video on YouTube</a>" : "") +
       '<button class="btn btn--ghost zoom__close" type="button">Close</button>' +
       '<div class="faint" style="font-size:13px">Or tap anywhere</div>';
@@ -198,8 +198,8 @@ window.UI = (function () {
      the edge; past the threshold it slides right off that side and the next
      page slides in from the other (the caller adds .is-in-next / .is-in-prev
      on the new page); short of it, it springs back. Returns { go(dir) } so a
-     tap on an arrow plays the same slide. html.is-paging clips the sideways
-     overflow while a page is off-centre, so the body never scrolls. */
+     tap on an arrow plays the same slide. The page never scrolls sideways
+     meanwhile: html and body clip their overflow-x (styles.css). */
   /* An inert copy of screen markup, for anything shown "beside" or "under"
      the live screen while swiping (the neighbouring week):
      no ids, no data-* hooks, no for= / aria-controls, so nothing in it can be
@@ -225,13 +225,11 @@ window.UI = (function () {
        before a direction is decided, and a click is only cancelled once the
        page itself has moved SLOP px — the same distance iOS allows a tap. */
     var SLOP = 16;                       // px
-    var OUT_MS = 260;                    // matches .week-swipe.is-leaving
+    var OUT_MS = 180;                    // = --dur-leave, .week-swipe.is-leaving
     var GAP = 16;                        // px between the page and its neighbour
-    var root = document.documentElement;
     var x0 = 0, y0 = 0, dx = 0, active = false, horizontal = null;
     var sides = {};                      // dir → the neighbouring page (or null: none to show)
     function reduced() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
-    function paging(on) { root.classList.toggle("is-paging", !!on); }
 
     /* The neighbouring page, beside this one (opts.peek(dir) → its markup),
        Javier 14 Sep 2026: "the following or previous weeks appear on the sides
@@ -259,13 +257,12 @@ window.UI = (function () {
       el.classList.remove("is-swiping");
       el.classList.add("is-settling");
       el.style.transform = ""; el.style.opacity = "";
-      setTimeout(function () { el.classList.remove("is-settling"); dropSides(); paging(false); }, 280);
+      setTimeout(function () { el.classList.remove("is-settling"); dropSides(); }, 200);
     }
     // dir 1 = next (the page leaves to the left), -1 = previous.
     function leave(dir) {
       var go = dir > 0 ? opts.next : opts.prev;
       if (!go) { settle(); return; }
-      paging(true);
       var pane = side(dir);
       void el.offsetWidth;                                      // an arrow tap starts the slide from rest
       el.classList.remove("is-swiping");
@@ -279,7 +276,6 @@ window.UI = (function () {
       }
       setTimeout(function () {
         go(dir, !!pane);
-        setTimeout(function () { paging(false); }, 1500);   // safety net; the new page clears it when it lands
       }, reduced() ? 0 : OUT_MS);
     }
     el.addEventListener("touchstart", function (e) {
@@ -299,7 +295,6 @@ window.UI = (function () {
       if (e.cancelable) e.preventDefault();
       var dir = mx < 0 ? 1 : -1, can = dir > 0 ? opts.next : opts.prev;
       dx = can ? mx : mx / 4;                                   // resistance where there's nowhere to go
-      paging(true);
       var pane = can ? side(dir) : null;
       el.classList.add("is-swiping");
       el.style.transform = "translateX(" + dx + "px)";

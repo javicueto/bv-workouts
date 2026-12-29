@@ -102,7 +102,7 @@
           "<span>" + (p.pts.streak ? ICONS.fire + p.pts.streak + "-week streak" : "No streak yet") + "</span>" +
           "<span>" + p.pts.workouts + (p.pts.workouts === 1 ? " workout" : " workouts") + "</span></div>" +
         // Not while the name form is already showing at the top.
-        (mine && ctx.canRename ? '<button class="btn btn--quiet league__rename" type="button" data-rename>' + ICONS.pen + "Your name</button>" : "") +
+        (mine && ctx.canRename ? '<button class="btn btn--quiet btn--sm league__rename" type="button" data-rename>' + ICONS.pen + "Your name</button>" : "") +
         "</div>";
     }).join("") + "</section>";
   }
@@ -159,13 +159,13 @@
     }).join("");
     var comments = slot.comments.map(function (c) {
       return '<li class="comment"><b>' + esc(nameOf(ctx, c.user_id)) + "</b> " + esc(c.body) +
-        (c.user_id === ctx.me ? ' <button type="button" class="comment__del" data-del="' + esc(c.id) + '">Delete</button>' : "") + "</li>";
+        (c.user_id === ctx.me ? ' <button type="button" class="textlink textlink--inline comment__del" data-del="' + esc(c.id) + '">Delete</button>' : "") + "</li>";
     }).join("");
     return '<div class="feed__social"><div class="reacts">' + reacts + "</div>" +
       (comments ? '<ul class="comments">' + comments + "</ul>" : "") +
       '<form class="comment-form" data-key="' + esc(it.key) + '" data-owner="' + esc(it.owner) + '">' +
         '<input class="input" name="c" maxlength="500" placeholder="Add a comment" aria-label="Add a comment" autocomplete="off">' +
-        '<button class="btn btn--ghost btn--icon" type="submit" aria-label="Send">' + ICONS.paperPlane + "</button></form></div>";
+        '<button class="iconbtn iconbtn--line" type="submit" aria-label="Send">' + ICONS.paperPlane + "</button></form></div>";
   }
   function card(ctx, it) {
     var h = headline(ctx, it), mine = it.owner === ctx.me, name = ownName(ctx, it.owner);
