@@ -1179,7 +1179,7 @@ window.Runner = (function () {
           return moveThumb({ id: m.id, name: m.name, reps: m.per_side ? "Left / right" : "" }); }).join("") + "</div>" +
         '<div class="tabata__phase">Ready</div>' +
         '<div class="tabata__time">' + tb.work_seconds + "/" + tb.rest_seconds + "</div>" +
-        '<div class="tabata__cycle">' + cycles + " cycles · 4 min · alternating</div>" +
+        '<div class="tabata__cycle">' + cycles + " cycles · " + window.App.dur(cycles * tb.work_seconds + (cycles - 1) * tb.rest_seconds) + " · alternating</div>" +
         '<button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
         // Skip and Back side by side, as on every other step (28 Dec 2026: there was no way back from here).
         '<div class="actions actions--quiet"><button class="btn btn--quiet" data-act="back">Back</button>' +

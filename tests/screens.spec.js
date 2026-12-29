@@ -11,9 +11,32 @@ test("History lists finished workouts with the app's own date format", async ({ 
   await expect(rows).toHaveCount(2);
   // "Mon 28 Dec ’26": weekday, day, month, two-digit year — never the phone's own format.
   await expect(page.locator(".card--tap", { hasText: "Workout 6.1" })).toContainText(/[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} ’\d\d/);
-  // Only the unfinished one carries a badge.
+  // Only the unfinished one carries a badge, in the same words as its record.
   await expect(page.locator(".card--tap", { hasText: "Workout 6.1" }).locator(".badge")).toHaveCount(0);
-  await expect(page.locator(".card--tap", { hasText: "Workout 6.2" }).locator(".badge")).toHaveText("Partial");
+  await expect(page.locator(".card--tap", { hasText: "Workout 6.2" }).locator(".badge")).toHaveText("Stopped early");
+});
+
+test("History is grouped by week and says what each workout was", async ({ app, page }) => {
+  const plan = finishedWorkout("6.1", weekStart(0));
+  const cardio = finishedWorkout("cardio-zidane", weekStart(0), { row: { kind: "cardio", block: null, score: { B: [{ rounds: 7, reps: 3 }] } } });
+  const ride = finishedWorkout("spin-fatburner-45", weekStart(-1), { daysAgo: 7, row: { kind: "cardio", block: null } });
+  const old = finishedWorkout("5.2", weekStart(-3), { daysAgo: 21 });
+  await app.open("#/history", { seed: { freeco_workouts: [plan, cardio, ride, old] } });
+  await expect(page.locator(".hist__head")).toHaveText(["This week", "Last week", /^Week of \d/]);
+  const thisWeek = page.locator(".hist section").first();
+  await expect(thisWeek.locator(".card--tap")).toHaveCount(2);
+  await expect(page.locator(".card--tap", { hasText: "Workout 6.1" })).toContainText("Block 6 · day 1");
+  await expect(page.locator(".card--tap", { hasText: "Zidane" })).toContainText("Cardio day · 7 rounds + 3 reps");
+  const rideRow = page.locator(".hist section").nth(1).locator(".card--tap");
+  await expect(rideRow).toContainText("Spin ride");
+  await expect(rideRow).not.toContainText("sets");
+});
+
+test("a session's own screen says Start and Mark as done, and the form's button is Save", async ({ app, page }) => {
+  await app.open("#/view/6.1");
+  await expect(page.getByRole("link", { name: "Start", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Mark as done", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
 });
 
 test("a finished workout opens with its record, and can be deleted", async ({ app, page }) => {

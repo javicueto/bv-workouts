@@ -185,7 +185,17 @@ window.App = (function () {
     var d = new Date(iso);
     return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()] + " ’" + String(d.getFullYear()).slice(-2);
   }
-  function longDate(iso) { return new Date(iso).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }); }
+  /* A length in whole minutes, "52 min": the one way a workout's duration is
+     written on History, the record, Social and the celebration. */
+  function minutes(sec) { return Math.round(sec / 60) + " min"; }
+  /* A calendar week (its Monday, ISO) in words: History's headings. */
+  function weekLabel(startIso) {
+    var now = mondayOf(today()), last = new Date(now); last.setDate(now.getDate() - 7);
+    if (startIso === isoDate(now)) return "This week";
+    if (startIso === isoDate(last)) return "Last week";
+    var y = new Date(startIso + "T00:00:00").getFullYear();
+    return "Week of " + fmtRange(startIso) + (y !== now.getFullYear() ? " ’" + String(y).slice(-2) : "");
+  }
   function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function isoDate(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
   function mondayOf(d) { var x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
@@ -247,7 +257,29 @@ window.App = (function () {
   }
   // The small line above a session's title, wherever it is shown in full.
   function sessionKicker(s) {
-    return isCardio(s) ? "Cardio day · " + s.wod.format : s ? "Block " + s.block + " · session " + s.variant : "Workout";
+    return isCardio(s) ? "Cardio day · " + s.wod.format : s ? "Block " + s.block + " · day " + s.variant : "Workout";
+  }
+  /* What a workout WAS, in a few words, for lists (History): "Block 6 · day 1",
+     "Cardio day", "Spin ride". */
+  function sessionKind(s) {
+    return !s ? "" : s.spin ? "Spin ride" : isCardio(s) ? "Cardio day" : "Block " + s.block + " · day " + s.variant;
+  }
+  /* The two states of a workout, in the same words everywhere (Javier,
+     29 Dec 2026): finished is "Done ✓", not finished is "Stopped early". */
+  var DONE = "Done ✓", STOPPED = "Stopped early";
+  /* A WOD's score as text, from the workout's `score` (db/012): the burpee
+     AMRAP's burpees set by set, an AMRAP's rounds + reps. "" when there is none. */
+  function scoreText(b, score) {
+    var sc = score && b && score[b.letter];
+    if (!sc || !sc.length || !b.score) return "";
+    return b.score.kind === "rounds_reps"
+      ? sc.map(function (x) { return (x.rounds || 0) + " rounds + " + (x.reps || 0) + " reps"; }).join(" · ")
+      : sc.map(function (x) { return x.reps != null ? x.reps : "–"; }).join(" · ") + " " + String(b.score.label || "reps").toLowerCase();
+  }
+  // A whole session's score: its WOD block's.
+  function sessionScore(s, score) {
+    var b = s && (s.blocks || []).find(function (x) { return x.score; });
+    return scoreText(b, score);
   }
   // "Workout 1.1", "Puyol" — or the bare key for one no longer in the programme.
   function sessionTitle(k) { var s = sessionByKey(k); return s ? s.title : "Workout " + k; }
@@ -457,7 +489,7 @@ window.App = (function () {
   function syncBadge() {
     var el = document.getElementById("sync"); if (!el) return;
     var n = Store.pending();
-    el.textContent = !navigator.onLine ? "Offline · " + n + " to sync" : n ? n + " to sync…" : "";
+    el.textContent = !navigator.onLine ? (n ? "Offline · " + n + " to sync" : "Offline") : n ? n + " to sync…" : "";
   }
   Store.onQueue(syncBadge);
   window.addEventListener("online", syncBadge);
@@ -471,7 +503,7 @@ window.App = (function () {
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
     dur: dur, durSpoken: durSpoken, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
-    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, longDate: longDate,
+    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,

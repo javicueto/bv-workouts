@@ -98,7 +98,7 @@ h1 {
    the same on every screen, so none can put its content right against it
    (Javier, 18 Sep 2026: Social's league card sat on the heading). */
 .page-title { margin-bottom: var(--space-5); }
-h2 {
+h2, .hist__title {      /* History's rows sit under a week heading, so their title is an h3 that looks the same */
   margin: 0; font-family: var(--font-display); font-weight: 700;
   font-size: 31px; letter-spacing: .01em; line-height: 1.02; text-transform: uppercase;
 }
@@ -746,7 +746,7 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
 /* --------------------------------------------------- still open (backlog) */
 /* Sessions left over from earlier weeks, at the top of the current week. An
    accent edge so it reads as something to act on, not an error. */
-.backlog { border-color: var(--accent-line); margin-bottom: var(--space-4); padding: var(--space-4) var(--space-5); }
+.backlog { border-color: var(--accent-line); margin-top: var(--space-5); padding: var(--space-4) var(--space-5); }
 .backlog__list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; }
 .backlog__list a {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
@@ -1172,7 +1172,7 @@ input[type="time"].input--inline { width: 6em; }
 /* ------------------------------------------------------------ add to home screen */
 .install-card {
   display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); align-items: start;
-  margin-bottom: var(--space-5); border-color: var(--accent-line);
+  margin-top: var(--space-6); border-color: var(--accent-line);
 }
 /* The "In progress" card on home (Resume / Discard) keeps the same space
    below it as the install card: with none, it sat on the week's ‹ › arrows
@@ -1329,6 +1329,14 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
   color: inherit; text-decoration: none; font-size: 15px;
 }
 .extras__row:active { background: var(--bg-sunken); }
+.extras__what { display: grid; }
+.extras__what .faint { font-size: 13px; }
+/* History: a heading per week, that week's workouts under it. */
+.hist { display: grid; gap: var(--space-6); }
+.hist--gap { margin-top: var(--space-4); }
+.hist__head { margin: 0 0 var(--space-3); color: var(--text-dim); }
+.hist__what { margin: 2px 0 0; }
+.hist .card p { text-wrap: balance; }      /* no lone word on a second line ("burpees", "by hand") */
 .extras__tag { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cool); }
 
 /* ------------------------------------------------------------ spin rides */

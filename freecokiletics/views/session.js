@@ -63,7 +63,7 @@
   }
   A.weightsLine = weightsLine;             // the Social feed writes weights the same way
   var BY_ROUND = "Weights by round";
-  function minutesLabel(seconds) { return seconds ? Math.round(seconds / 60) + " min" : ""; }
+  function minutesLabel(seconds) { return seconds ? A.minutes(seconds) : ""; }
 
   /* The three buttons every editable piece has, in one place: Edit while
      reading; Cancel and Save while editing (the app's icon language — pen =
@@ -84,8 +84,8 @@
     return '<form class="record editable" id="times" novalidate>' +
       '<div class="record__row">' +
         '<div class="record__body">' +
-          // Not finished: say so, as History does ("Partial"), not "Done".
-          '<div class="record__label">' + (!w.finished_at ? "Stopped early" : w.logged_manually ? "Done ✓ · logged by hand" : "Done ✓") + "</div>" +
+          // Not finished: say so, in History's own words, not "Done".
+          '<div class="record__label">' + (!w.finished_at ? A.STOPPED : w.logged_manually ? A.DONE + " · logged by hand" : A.DONE) + "</div>" +
           // Date on one line, times on the next — as on the done day card.
           '<div class="record__when">' +
             '<span class="rv">' + esc(A.dayDate(w.started_at)) + "</span>" +
@@ -202,14 +202,10 @@
   /* A WOD's score, as saved in the workout's `score` (db/012): the burpee AMRAP's
      burpees set by set, an AMRAP's rounds + reps. */
   function scoreLine(b, score) {
-    var sc = score && score[b.letter];
-    if (!sc || !sc.length || !b.score) return "";
-    var txt = b.score.kind === "rounds_reps"
-      ? sc.map(function (x) { return (x.rounds || 0) + " rounds + " + (x.reps || 0) + " reps"; }).join(" · ")
-      : sc.map(function (x) { return x.reps != null ? x.reps : "–"; }).join(" · ") + " " + String(b.score.label || "reps").toLowerCase();
+    var txt = A.scoreText(b, score);
+    if (!txt) return "";
     return '<p class="cardio-score"><span class="vweights__title">' + ICONS.trophy + "Your score</span>" + esc(txt) + "</p>";
   }
-  A.scoreLine = scoreLine;
 
   function sectionsHTML(s, o) {
     var rec = o.rec, status = o.status || function () { return ""; }, html = "";
@@ -279,8 +275,8 @@
         // A new workout, done today: it asks for no week (core.js fileWeek).
         ? (s ? '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(s.key) + '">Do it again</a>' : "") +
           '<button class="btn btn--quiet btn--block btn--danger-text" type="button" id="del">Delete this workout</button>'
-        : '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(ctx.key) + (spin ? "" : wq) + '">' + (spin ? "Start this ride" : "Start this session") + "</a>" +
-          '<a class="btn btn--quiet btn--block" href="#/log/' + esc(ctx.key) + wq + '">Did it without the phone? Mark as done</a>') +
+        : '<a class="btn btn--primary btn--big btn--block" href="' + run + esc(ctx.key) + (spin ? "" : wq) + '">' + "Start</a>" +
+          '<a class="btn btn--quiet btn--block" href="#/log/' + esc(ctx.key) + wq + '">Mark as done</a>') +
       "</div>";
 
     app.innerHTML = html;
@@ -476,7 +472,7 @@
             '<div class="field"><label for="en">End</label><input class="input" id="en" type="time" value="' + A.timeVal(now) + '"></div>' +
           "</div>" +
           '<p class="error" id="lerr" hidden></p>' +
-          '<button class="btn btn--primary btn--big btn--block" type="submit">Save as done</button>' +
+          '<button class="btn btn--primary btn--big btn--block" type="submit">Save</button>' +
         "</form></div>";
     var f = document.getElementById("lf"), err = document.getElementById("lerr");
     f.addEventListener("submit", function (ev) {

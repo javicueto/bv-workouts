@@ -29,3 +29,19 @@ test("the arrows move between weeks, and back to this week", async ({ app, page 
   await expect(page.locator(".week-nav__label")).toHaveCount(1);
   await expect(page.locator(".week-nav__label")).toContainText("This week");
 });
+
+test("this week's two days come first: Still open and the install card sit below them", async ({ app, page }) => {
+  // Nothing done in the weeks before, so "Still open" has something to list.
+  await app.open("#/");
+  const y = async (sel) => (await page.locator(sel).first().boundingBox()).y;
+  const lastDay = (await page.locator(".day-card").last().boundingBox());
+  await expect(page.locator(".backlog")).toContainText("Still open");
+  expect(await y(".backlog")).toBeGreaterThan(lastDay.y + lastDay.height);
+  expect(await y(".install-card")).toBeGreaterThan(await y(".backlog"));
+  expect(await y(".week-nav")).toBeLessThan(await y(".day-card"));
+});
+
+test("an extra line says Done in the app's one wording", async ({ app, page }) => {
+  await app.open("#/", { seed: { freeco_workouts: [finishedWorkout("cardio-zidane", weekStart(0))] } });
+  await expect(page.locator(".extras .badge")).toHaveText("Done ✓");
+});

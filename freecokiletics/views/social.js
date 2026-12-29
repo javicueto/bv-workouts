@@ -38,7 +38,7 @@
     var diff = Math.round((A.today() - day) / 86400000);
     return (diff === 0 ? "Today" : diff === 1 ? "Yesterday" : A.dayDate(iso)) + " · " + A.hhmm(iso);
   }
-  function minutes(sec) { return Math.round(sec / 60) + " min"; }       // as History and the record strip
+  var minutes = A.minutes;
   function num(n) { return Number(n).toLocaleString("en"); }
   function exName(id, fallback) { var e = A.P.exercises[id]; return A.cueText(e ? e.name : (fallback || "A movement")); }
   var title = A.sessionTitle;

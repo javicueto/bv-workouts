@@ -57,7 +57,7 @@ test("a cardio day is filed under the week it is done in", async ({ app, page })
 test("Mark as done from an old week files it under the date's week and lands there", async ({ app, page }) => {
   await app.open("#/week/" + weekStart(-12));
   await page.locator(".day-card").first().getByRole("link", { name: "Mark as done" }).click();
-  await page.getByRole("button", { name: "Save as done" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await app.synced();
   expect((await app.db()).freeco_workouts[0]).toMatchObject({ session_key: "1.1", week_start: weekStart(0), logged_manually: true });
   await expect(page.locator(".week-nav__label")).toContainText("This week");

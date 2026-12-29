@@ -19,7 +19,7 @@
   "use strict";
   var A = window.App, S = A.S, V = A.views, esc = A.esc;
 
-  function minutes(sec) { return Math.round(sec / 60) + " min"; }
+  var minutes = A.minutes;
   function num(n) { return Number(n).toLocaleString("en"); }
   function exName(id) { var e = A.P.exercises[id]; return A.cueText(e ? e.name : "A movement"); }
 
@@ -47,7 +47,7 @@
     ov.innerHTML = '<div class="celebrate__inner">' +
       '<div class="eyebrow">Workout done</div>' +
       '<div class="celebrate__title">' + esc(s ? s.title : "Workout") + "</div>" +
-      '<p class="dim celebrate__meta">' + esc(minutes(result.duration || 0) + " · " + (result.sets || 0) + " sets") + "</p>" +
+      '<p class="dim celebrate__meta">' + esc(minutes(result.duration || 0) + (result.sets ? " · " + result.sets + " sets" : "")) + "</p>" +
       '<div class="celebrate__body" aria-live="polite"><p class="dim">Adding up your points…</p></div>' +
       '<button class="btn btn--primary btn--big btn--block" type="button" data-done>Done</button></div>';
     var closing = false, release = UI.overlay(ov, "Workout done", close);

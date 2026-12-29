@@ -308,7 +308,7 @@
     clearInterval(cur.tick);
     app.innerHTML = '<div class="ride ride--done"><section class="rest">' +
       '<div class="eyebrow">Ride done</div><h1>' + esc(s.title) + "</h1>" +
-      '<p class="dim">' + Math.round(s.ride.seconds / 60) + " min · " + zoneText(s.ride.zone).toLowerCase() + "</p>" +
+      '<p class="dim">' + A.minutes(s.ride.seconds) + " · " + zoneText(s.ride.zone).toLowerCase() + "</p>" +
       '<button class="btn btn--primary btn--big btn--block" type="button" id="rsave">Save & finish</button>' +
       "</section></div>";
     document.getElementById("rsave").addEventListener("click", save);

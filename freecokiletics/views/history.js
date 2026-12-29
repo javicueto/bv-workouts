@@ -3,6 +3,35 @@
   "use strict";
   var A = window.App, S = A.S, V = A.views, esc = A.esc, app = A.app, topbar = A.topbar;
 
+  /* One workout: what it was, then when and how long (Javier, 29 Dec 2026:
+     a ride read "45 min · 0 sets" and nothing said which block or what kind).
+     Everything here is done unless it says otherwise, so only the exception
+     carries a badge. */
+  function row(w) {
+    var s = A.sessionByKey(w.session_key);
+    var what = [A.sessionKind(s), A.sessionScore(s, w.score)].filter(Boolean).join(" · ");
+    var when = [A.dayDate(w.started_at),
+                w.finished_at && w.duration_seconds ? A.minutes(w.duration_seconds) : "",
+                w.logged_manually ? "logged by hand" : ""].filter(Boolean).join(" · ");
+    return '<a class="card card--tap" href="#/h/' + esc(w.id) + '"><div class="row"><div class="grow"><h3 class="hist__title">' + esc(A.sessionTitle(w.session_key)) + "</h3>" +
+      (what ? '<p class="hist__what">' + esc(what) + "</p>" : "") +
+      '<p class="dim">' + esc(when) + "</p></div>" +
+      (w.finished_at ? "" : '<span class="badge">' + A.STOPPED + "</span>") + "</div></a>";
+  }
+  /* Newest first, under the calendar week each was done in. */
+  function groups(rows, gap) {
+    var out = "", cur = null;
+    rows.forEach(function (w) {
+      var wk = A.isoDate(A.mondayOf(new Date(w.started_at)));
+      if (wk !== cur) {
+        out += (cur ? "</div></section>" : "") + '<section><h2 class="eyebrow hist__head">' + esc(A.weekLabel(wk)) + '</h2><div class="list">';
+        cur = wk;
+      }
+      out += row(w);
+    });
+    return '<div class="hist' + (gap ? " hist--gap" : "") + '">' + out + "</div></section></div>";
+  }
+
   V.renderHistory = async function renderHistory() {
     var t = A.ticket();
     app.innerHTML = topbar("History", "#/") + '<p class="dim">Loading…</p>';
@@ -24,20 +53,7 @@
         ? '<div class="card stack"><p><b>' + empty.length + " empty session" + (empty.length > 1 ? "s" : "") + "</b> — opened but nothing logged.</p>" +
           '<button class="btn btn--ghost btn--block" id="clr">Remove ' + (empty.length > 1 ? "them" : "it") + "</button></div>"
         : "") +
-      // Its own gap only after the "empty sessions" card; under the title, .page-title spaces it.
-      (real.length ? '<div class="list"' + (empty.length ? ' style="margin-top:var(--space-4)"' : "") + ">" + real.map(function (w) {
-        var detail = w.finished_at
-          // A hand-logged workout can still have sets — weights typed in
-          // afterwards — so the count shows whenever there is one.
-          ? (w.duration_seconds ? Math.round(w.duration_seconds / 60) + " min" : "") +
-            (w.logged_manually ? " · logged by hand" : "") +
-            (w.set_count || !w.logged_manually ? " · " + w.set_count + " sets" : "")
-          : "Stopped early · " + w.set_count + " sets";
-        return '<a class="card card--tap" href="#/h/' + esc(w.id) + '"><div class="row"><div class="grow"><h2>' + esc(A.sessionTitle(w.session_key)) + "</h2>" +
-          '<p class="dim">' + esc(A.dayDate(w.started_at)) + " · " + detail + "</p></div>" +
-          // Everything here is done unless it says otherwise: only the exception gets a badge.
-          (w.finished_at ? "" : '<span class="badge">Partial</span>') + "</div></a>";
-      }).join("") + "</div>" : (empty.length ? "" : '<p class="dim">Nothing logged yet.</p>'));
+      (real.length ? groups(real, !!empty.length) : (empty.length ? "" : '<p class="dim">Nothing logged yet.</p>'));
 
     A.bindRetry(renderHistory);                    // the saved-copy notice's Retry, when there is one
     var clr = document.getElementById("clr");

@@ -30,7 +30,6 @@
      the week that slides in is exactly the one that lands. */
   function weekHTML(ix, byWeek, doneErr, nowWf, checking) {
     var W = S.WEEKS, w = W[ix];
-    var status = ix === nowWf.index ? nowWf.status : (ix < nowWf.index ? "past" : "later");
     var done = byWeek[w.start] || {};
 
     /* Sessions from earlier weeks with no finished workout. Only while
@@ -49,16 +48,21 @@
     }
     var sessions = A.sessionsFor(w.block);
     var prevW = W[ix - 1], nextW = W[ix + 1];
-    var label = ix === nowWf.index && nowWf.status === "now" ? "This week"
-      : ix === nowWf.index + 1 ? "Next week"
-      : ix === nowWf.index - 1 ? "Last week"
-      : (status === "upcoming" ? "Starts " + A.fmt(w.start) : "Week of " + A.fmtRange(w.start));
+    // "Next" and "last" only mean something while a plan week is running:
+    // before the plan starts or after it ends, index ± 1 named the wrong week.
+    var running = nowWf.status === "now";
+    var label = running && ix === nowWf.index ? "This week"
+      : running && ix === nowWf.index + 1 ? "Next week"
+      : running && ix === nowWf.index - 1 ? "Last week"
+      : (nowWf.status === "upcoming" && ix === 0 ? "Starts " + A.fmt(w.start) : "Week of " + A.fmtRange(w.start));
     var wq = "?w=" + encodeURIComponent(w.start);        // carried into run / log links
 
-    var html = "";
+    /* Under the week's own two days, never above them (Javier, 29 Dec 2026):
+       this week comes first, what is still open from before follows. */
+    var backlog = "";
     if (open.length) {
       var shown = open.slice(0, 4);
-      html += '<div class="card backlog"><div class="eyebrow">Still open</div>' +
+      backlog = '<div class="card backlog"><div class="eyebrow">Still open</div>' +
         '<ul class="backlog__list">' + shown.map(function (o) {
           var when = o.index === nowWf.index - 1 ? "last week" : A.fmtRange(o.week.start);
           return '<li><a href="#/week/' + o.week.start + '">' +
@@ -71,7 +75,7 @@
         "</div>";
     }
 
-    html += '<div class="week-nav">' +
+    var html = '<div class="week-nav">' +
         weekBtn(prevW, -1) +
         '<div class="week-nav__label"><b>' + esc(label) + "</b><span>" + A.fmtRange(w.start) + "</span></div>" +
         weekBtn(nextW, 1) +
@@ -105,7 +109,7 @@
             : '<p class="dim">' + (d
                 ? "Done " + d.times + " times this week"
                 : s.blocks.length + " blocks · " + s.blocks.map(function (b) { return b.letter; }).join(" ")) + "</p></div>") +
-          (d ? '<span class="badge badge--good">Done ✓' + (d.times > 1 ? " ×" + d.times : "") + "</span>" : "") + "</div>" +
+          (d ? '<span class="badge badge--good">' + A.DONE + (d.times > 1 ? " ×" + d.times : "") + "</span>" : "") + "</div>" +
           // What you are about to do, so the card answers "what is today?"
           // without having to open anything.
           (d ? "" : '<ul class="day-card__blocks">' + s.blocks.map(function (b) {
@@ -135,7 +139,7 @@
                 '<a class="btn btn--primary" href="#/run/' + esc(s.key) + wq + '">Start</a>') +
           "</div>" +
           "</div>";
-      }).join("") + "</div>" + extrasHTML(done, sessions) + "</div>";
+      }).join("") + "</div>" + extrasHTML(done, sessions) + "</div>" + backlog;
     return html;
   }
 
@@ -158,9 +162,11 @@
     return '<ul class="extras">' + runs.map(function (x) {
       return '<li><a class="extras__row" href="#/h/' + esc(x.r.id) + '">' +
         '<span class="extras__tag">Extra</span>' +
-        '<span class="grow"><b>' + esc(A.sessionTitle(x.key)) + "</b> ✓ " +
-          '<span class="dim">' + esc(A.isCardio(x.s) ? x.s.wod.format : x.s ? "Block " + x.s.block : "") + "</span></span>" +
-        '<span class="faint">' + esc(A.dayDate(x.r.started_at)) + "</span></a></li>";
+        // Title and date only: with the format beside them the line broke
+        // mid-phrase ("AMRAP / 30 min"). The format is one tap away.
+        '<span class="grow extras__what"><b>' + esc(A.sessionTitle(x.key)) + "</b>" +
+          '<span class="faint">' + esc(A.dayDate(x.r.started_at)) + "</span></span>" +
+        '<span class="badge badge--good">' + A.DONE + "</span></a></li>";
     }).join("") + "</ul>";
   }
 
@@ -178,7 +184,7 @@
       if (ix !== -1) wf = { week: W[ix], index: ix, status: ix === nowWf.index ? "now" : (ix < nowWf.index ? "past" : "later") };
     }
     var pendingRun = Runner.pending();
-    var html = topbar(null, null, true) + A.installCard();
+    var html = topbar(null, null, true);
 
     if (pendingRun) {
       html += '<div class="card card--tap resume-card" id="resume"><div class="eyebrow">In progress</div>' +
@@ -208,7 +214,8 @@
        changes something, so a correct first paint is not drawn twice. */
     function paint(checking) {
       // Everything about the week swipes sideways to the next or previous one.
-      var out = html + (after ? "" : '<div class="week-swipe" id="week-swipe">' + weekHTML(wf.index, byWeek, doneErr, nowWf, checking) + "</div>");
+      // The install card is last: an offer, never ahead of the week (Javier, 29 Dec 2026).
+      var out = html + (after ? "" : '<div class="week-swipe" id="week-swipe">' + weekHTML(wf.index, byWeek, doneErr, nowWf, checking) + "</div>") + A.installCard();
       if (out === painted) return;
       painted = out;
       app.innerHTML = out;

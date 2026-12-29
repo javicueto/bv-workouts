@@ -28,5 +28,5 @@ test("the same view opens in a plan session", async ({ app, page }) => {
   await app.open("#/run/6.2");
   await page.clock.fastForward(5000);
   await page.locator('.runner [data-act="overview"]').click();
-  await expect(page.locator(".overview")).toContainText("Block 6 · session 2");
+  await expect(page.locator(".overview")).toContainText("Block 6 · day 2");
 });
