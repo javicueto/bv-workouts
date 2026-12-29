@@ -426,13 +426,18 @@ window.Runner = (function () {
         "<span data-left>" + leftText() + "</span></div>" +
     "</div>";
   }
-  function header(step, sub, tone) {
+  /* `strong` is the part of the line under the title you must not miss: on a
+     round screen, which round this is (Javier, 29 Dec 2026: "round 1 of… not
+     visible enough"). It is set in the display face, bigger and in full ink;
+     red with the word "last" on a block's last round. */
+  function header(step, sub, tone, strong) {
     return '<div class="row">' +
       '<button class="btn btn--ghost btn--pause" data-act="pause">' + ICONS.pause + '<span class="pause-label">Pause</span></button>' +
       '<div class="grow" style="text-align:center">' +
       // The title opens the whole workout (showOverview), on every screen.
       '<button class="eyebrow head-title" type="button" data-act="overview" aria-haspopup="dialog">' + esc(state.title) + "</button>" +
-      '<div class="' + (tone === "last" ? "dim is-last" : "dim") + '" style="font-size:13px">' + esc(sub || "") + "</div></div>" +
+      '<div class="head-sub">' + esc(sub || "") +
+        (strong ? ' <b class="' + (tone === "last" ? "head-round is-last" : "head-round") + '">' + esc(strong) + "</b>" : "") + "</div></div>" +
       // The running time sits where a spacer balanced the close button.
       '<span class="head-clock" data-clock role="timer" aria-label="Time in this session">' + clockText() + "</span></div>" +
       progressBar(step);
@@ -540,8 +545,9 @@ window.Runner = (function () {
 
   // ---------------------------------------------------------------- one round
   function renderRound(step) {
-    container.innerHTML = header(step, "Block " + step.block + " · " + (isLastRound(step) ? "last round " : "round ") + step.round + " of " + step.rounds,
-      isLastRound(step) ? "last" : "") + roundBody(step);
+    // The block's letter is on every card below (A1, A2): the line is the round alone.
+    container.innerHTML = header(step, "", isLastRound(step) ? "last" : "",
+      (isLastRound(step) ? "Last round " : "Round ") + step.round + " of " + step.rounds) + roundBody(step);
     bind(step);
   }
   function roundBody(step) {
