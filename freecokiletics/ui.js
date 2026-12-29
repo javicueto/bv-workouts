@@ -315,5 +315,5 @@ window.UI = (function () {
   }
 
   return { esc: esc, confirm: confirm, info: info, toast: toast, announce: announce, overlay: overlay, zoomImage: zoomImage, enter: enter, leave: leave, bump: bump,
-           swipePages: swipePages, inertCopy: inertCopy };
+           swipePages: swipePages };
 })();

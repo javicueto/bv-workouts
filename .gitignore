@@ -39,3 +39,6 @@ _backup/
 
 # Throwaway files from working sessions (screenshots, probes).
 .claude/scratch/
+
+# Tool logs
+.hallmark/

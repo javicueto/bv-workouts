@@ -25,7 +25,8 @@ SITES = {
     "cokiletics": {
         "css": [ROOT / "freecokiletics" / "styles.css", ROOT / "shared" / "tokens.css"],
         "emitters": [ROOT / "freecokiletics" / p for p in
-                     ("index.html", "app.js", "core.js", "runner.js", "ui.js", "icons.js", "store.js", "timer.js", "theme.js")]
+                     ("index.html", "app.js", "core.js", "runner.js", "ui.js", "icons.js", "store.js", "timer.js", "theme.js",
+                      "offline.js", "points.js", "config.js")]
                     + sorted((ROOT / "freecokiletics" / "views").glob("*.js")),
     },
 }

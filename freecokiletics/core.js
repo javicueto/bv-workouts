@@ -504,10 +504,10 @@ window.App = (function () {
     S: S, P: P, PHASE: PHASE, esc: esc, app: app,
     views: {},                 // filled by views/*.js
     route: null,               // set by app.js
-    programmeBlocks: programmeBlocks, planBlocks: planBlocks, buildWeeks: buildWeeks, planEnd: planEnd,
+    planBlocks: planBlocks, buildWeeks: buildWeeks, planEnd: planEnd,
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
-    dur: dur, durSpoken: durSpoken, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
+    dur: dur, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
     fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,

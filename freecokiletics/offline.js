@@ -96,5 +96,5 @@ window.Offline = (function () {
   window.addEventListener("online", start);
   window.addEventListener("offline", paint);
 
-  return { start: start, label: label, status: function () { return { saved: saved, total: total }; } };
+  return { start: start, label: label };
 })();

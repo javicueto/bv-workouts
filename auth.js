@@ -38,15 +38,10 @@ window.TCAuth = (function () {
     waiting.splice(0).forEach(function (cb) { cb(); });
   }
 
-  /* Both sites share this file, so the lock screen takes its wording from the
-     page itself: the <title> and <html lang>. No per-site config to keep in sync. */
+  // The lock screen's words.
   function copy() {
-    var es = (document.documentElement.lang || '').slice(0, 2) === 'es';
-    return es
-      ? { hint: 'Introduce la contraseña para continuar.', open: 'Entrar',
-          wrong: 'Contraseña incorrecta.', label: 'Contraseña' }
-      : { hint: 'Enter the password to continue.', open: 'Open',
-          wrong: 'Wrong password.', label: 'Password' };
+    return { hint: 'Enter the password to continue.', open: 'Open',
+             wrong: 'Wrong password.', label: 'Password' };
   }
 
   function showLock() {

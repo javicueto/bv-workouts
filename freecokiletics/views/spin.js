@@ -353,5 +353,5 @@
     cur = null;
   }
 
-  window.Ride = { stop: stop, cacheTracks: cacheTracks, active: function () { return !!cur; } };
+  window.Ride = { stop: stop, cacheTracks: cacheTracks };
 })();

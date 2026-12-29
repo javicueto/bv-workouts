@@ -5,7 +5,6 @@
 window.FREECO_CONFIG = {
   supabaseUrl: "https://qcjjyepphathukzgyvuh.supabase.co",   // the Maky project
   supabaseKey: "sb_publishable_4sVcJ48WiEFo4ZYknjuyJg_4lxGCjsl",
-  appVersion: "0.1.0",
   // Accounts live in Maky's auth. This only shows or hides the "Create an
   // account" button. It is NOT what keeps strangers out: the key above is
   // public, so an account can still be made through the API with the button

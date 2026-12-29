@@ -3,8 +3,9 @@
   "private": true,
   "description": "Test tooling only. The sites themselves have no build step and no dependencies: nothing here is loaded by them.",
   "scripts": {
-    "test": "node scripts/test_points.js && node scripts/test_store_queue.js && python3 scripts/check_css.py && playwright test",
-    "test:screens": "playwright test"
+    "test": "python3 scripts/check_release.py && node scripts/test_points.js && node scripts/test_store_queue.js && python3 scripts/check_css.py && playwright test",
+    "test:screens": "playwright test",
+    "check": "python3 scripts/check_release.py --build && npm test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",

@@ -61,6 +61,5 @@ window.Theme = (function () {
     document.addEventListener("DOMContentLoaded", paintStatusBar);
   }
 
-  return { current: current, set: set, toggle: toggle, uiColor: uiColor,
-           paintStatusBar: paintStatusBar };
+  return { current: current, toggle: toggle, uiColor: uiColor };
 })();
