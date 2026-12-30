@@ -136,17 +136,15 @@
     if (it.kind === "faster") return { icon: ICONS.stopwatch, text: esc(minutes(d.was - d.now)) + " faster on " + esc(title(it.w.session_key)) };
     return { icon: ICONS.dumbbell, text: d.bests.length === 1 ? "A new personal best" : d.bests.length + " new personal bests" };
   }
-  function stat(big, small) { return '<div class="post__stat"><b>' + esc(big) + "</b><span>" + esc(small) + "</span></div>"; }
   function body(ctx, it) {
     var w = it.w, d = it.e && it.e.detail;
     if (it.kind === "workout") {
       var lines = weightRows(ctx, w);
-      return '<div class="post__stats">' +
-          (w.logged_manually ? stat("By hand", "logged")
-            : stat(w.duration_seconds ? minutes(w.duration_seconds) : "—", A.hhmm(w.started_at) + "–" + A.hhmm(w.finished_at))) +
-          stat("+" + (it.pts || 0), "points") +
-          stat(String(lines.length), lines.length === 1 ? "weight logged" : "weights logged") +
-        "</div>" +
+      // One line of figures: how long (and when), then the points.
+      return '<p class="post__meta">' +
+          esc(w.logged_manually ? "Logged by hand"
+            : (w.duration_seconds ? minutes(w.duration_seconds) + " · " : "") + A.hhmm(w.started_at) + "–" + A.hhmm(w.finished_at)) +
+          ' · <b class="post__pts">+' + (it.pts || 0) + " points</b></p>" +
         (lines.length ? '<ul class="post__lines">' + lines.join("") + "</ul>" : "");
     }
     if (it.kind === "faster") return '<p class="post__meta">' + esc(minutes(d.was) + " last time, " + minutes(d.now) + " now") + "</p>";
@@ -186,14 +184,16 @@
   }
   function card(ctx, it) {
     var h = headline(ctx, it);
-    return '<article class="post">' +
-      '<div class="post__who">' + avatar(ctx, it.owner) + '<b class="post__name">' + esc(nameOf(ctx, it.owner)) + "</b>" +
-        '<span class="post__when">' + esc(when(it.at)) + "</span></div>" +
-      '<div class="post__head"><div class="post__what">' + (h.over ? '<div class="eyebrow">' + esc(h.over) + "</div>" : "") +
-        '<h3 class="post__title">' + (h.icon ? '<span class="post__icon">' + h.icon + "</span>" : "") + h.text + "</h3></div>" +
+    // A box per post (Javier, 30 Dec 2026: "more compact, clearer separation between posts").
+    return '<article class="post card">' +
+      '<div class="post__who">' + avatar(ctx, it.owner, true) +
+        '<div class="post__by"><b class="post__name">' + esc(nameOf(ctx, it.owner)) + "</b>" +
+          '<span class="post__when">' + esc(when(it.at)) + "</span></div>" +
         (h.tag ? '<span class="badge badge--good">' + h.tag + "</span>"
-          // A workout's points are one of its three figures; anything else carries them here.
+          // A workout's points are in its line of figures; anything else carries them here.
           : it.pts ? '<span class="badge">+' + it.pts + "</span>" : "") + "</div>" +
+      '<div class="post__what">' + (h.over ? '<div class="eyebrow">' + esc(h.over) + "</div>" : "") +
+        '<h3 class="post__title">' + (h.icon ? '<span class="post__icon">' + h.icon + "</span>" : "") + h.text + "</h3></div>" +
       body(ctx, it) + socialBar(ctx, it) + "</article>";
   }
   function nameForm(current) {

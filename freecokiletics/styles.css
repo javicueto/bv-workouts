@@ -1114,9 +1114,9 @@ input[type="time"].input--inline { width: 6em; }
 .league { display: grid; gap: var(--space-3); }
 .league__card { display: grid; gap: var(--space-2); }
 .league__card--me { border-color: var(--accent-line); }
-.league__top { display: flex; align-items: center; gap: var(--space-3); }
+.league__top { display: flex; align-items: flex-start; gap: var(--space-3); }      /* the letter sits at the top, beside the name */
 .league__top > * { min-width: 0; }
-.league__name { font-weight: 650; overflow-wrap: anywhere; }   /* a 30-letter name wraps, never pushes the card wide */
+.league__name { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }   /* a 30-letter name wraps, never pushes the card wide */
 .field__hint { margin: var(--hair) 0 0; font-size: var(--fs-sm); }
 .name-form__cancel { justify-self: start; }
 .iconbtn:disabled { opacity: .35; cursor: default; }
@@ -1125,6 +1125,11 @@ input[type="time"].input--inline { width: 6em; }
 /* The level's icon (points.js LADDER), level with the FIRST line: a long name
    ("Antoine Griezmann") wraps at 320px and a centred icon floated between. */
 .league__status svg { width: 24px; height: 24px; flex: none; margin-top: 2px; }
+/* In the league the NAME leads; the level is the quieter line under it
+   (Javier, 30 Dec 2026). The celebration keeps the big one. */
+.league__card .league__status { font-size: var(--fs-md); font-weight: 700; letter-spacing: .03em; color: var(--text); }
+.league__card .league__status svg { width: 16px; height: 16px; margin-top: 1px; color: var(--accent); }
+.league__name .faint { font-family: var(--font); font-size: var(--fs-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .league__pts { text-align: right; line-height: 1; flex: none; }
 .league__pts b { display: block; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; }
 .league__pts span { font-size: var(--fs-xs); color: var(--text-dim); }
@@ -1137,23 +1142,19 @@ input[type="time"].input--inline { width: 6em; }
 
 /* The feed: workouts and the achievements they earned, newest first. */
 .feed__h { margin: var(--space-6) 0 var(--space-3); font-size: var(--fs-xl); }
-/* A post (views/social.js card): not a box. A hairline and --group set posts
-   apart; inside, --item between its parts. */
-.feed { display: grid; gap: var(--group); }
-.post { display: grid; gap: var(--item); padding-top: var(--group); border-top: 1px solid var(--line); }
-.post__who { display: flex; align-items: center; gap: var(--item); }
-.post__name { font-weight: 650; }
-.post__when { margin-left: auto; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; }
-.post__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--item); }
+/* A post (views/social.js card): a box of its own (.card), compact inside:
+   who, when and the tag on one line, the title, one line of figures. */
+.feed { display: grid; gap: var(--item); }
+.post { display: grid; gap: var(--tight); }
+.post__who { display: flex; align-items: flex-start; gap: var(--tight); }
+.post__by { min-width: 0; flex: 1; display: grid; line-height: 1.25; }
+.post__name { font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
+.post__when { font-size: var(--fs-xs); color: var(--text-dim); }
 .post__what { min-width: 0; display: grid; gap: var(--hair); }
-.post__title { margin: 0; font-size: var(--fs-2xl); line-height: 1.05; text-wrap: balance; }
+.post__title { margin: 0; font-size: var(--fs-xl); line-height: 1.05; text-wrap: balance; }
 .post__icon { display: inline-flex; vertical-align: -2px; margin-right: var(--tight); color: var(--accent); }
-.post__icon svg { width: 22px; height: 22px; }
-/* A workout's three figures, in one ruled row. */
-.post__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--item); padding: var(--item) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.post__stat { display: grid; gap: var(--hair); min-width: 0; }
-.post__stat b { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
-.post__stat span { font-size: var(--fs-xs); color: var(--text-dim); }
+.post__icon svg { width: 20px; height: 20px; }
+.post__pts { color: var(--text); font-weight: 650; }
 .post__meta { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); }
 .post__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--hair); font-size: var(--fs-sm); }
 .post__lines li { display: flex; justify-content: space-between; gap: var(--item); }
@@ -1162,8 +1163,8 @@ input[type="time"].input--inline { width: 6em; }
 .reacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .react {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); min-width: var(--tap);
-  padding: 0 var(--space-3); border: 1px solid var(--line); 
-  background: none; color: var(--text); font-size: var(--fs-lg); cursor: pointer;
+  padding: 0 var(--space-2); border: 1px solid var(--line);
+  background: none; color: var(--text); font-size: var(--fs-md); cursor: pointer;
   transition: transform var(--dur-press) var(--ease-out);
 }
 .react:active { transform: scale(.94); }

@@ -244,13 +244,17 @@ test("a Social post says who, what and its figures, and a comment stands in its 
     freeco_reactions: [{ id: "r1", item_key: key, item_owner: FRIEND.id, user_id: USER.id, emoji: "👏", created_at: now }],
     freeco_comments: [{ id: "c1", item_key: key, item_owner: FRIEND.id, user_id: USER.id, body: "Nice one", created_at: now }],
   } });
+  // In the league the name leads and the level is the quieter line under it.
+  const lead = page.locator(".league__card").first();
+  const px = (sel) => lead.locator(sel).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(await px(".league__name")).toBeGreaterThan(await px(".league__status"));
+  if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/social_after.png", fullPage: true });
   const post = page.locator(".post", { has: page.locator('[data-key="' + key + '"]') }).first();
   await expect(post.locator(".post__title")).toHaveText("Workout 6.1");
-  await expect(post.locator(".post__head .badge")).toHaveText("Done ✓");
-  await expect(post.locator(".post__stat")).toHaveCount(3);
-  await expect(post.locator(".post__stats")).toContainText("+100");
-  // A post is not a box: a line above it, no frame around it.
-  expect(await post.evaluate((e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderLeftWidth, c.borderBottomWidth]; })).toEqual(["1px", "0px", "0px"]);
+  await expect(post.locator(".post__who .badge")).toHaveText("Done ✓");
+  await expect(post.locator(".post__meta")).toContainText("+100 points");
+  // A post is a box of its own, set apart from the next one.
+  expect(await post.evaluate((e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderLeftWidth, c.borderBottomWidth]; })).toEqual(["1px", "1px", "1px"]);
   await expect(post.locator('.react[aria-pressed="true"]')).toContainText("1");
   await expect(post.locator(".comments .eyebrow")).toHaveText("1 comment");
   const said = post.locator(".comment");
