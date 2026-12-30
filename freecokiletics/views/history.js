@@ -11,7 +11,7 @@
     var s = A.sessionByKey(w.session_key);
     var what = [A.sessionKind(s), A.sessionScore(s, w.score)].filter(Boolean).join(" · ");
     var when = [A.dayDate(w.started_at),
-                w.finished_at && w.duration_seconds ? A.minutes(w.duration_seconds) : "",
+                (w.finished_at || w.done_share != null) && w.duration_seconds ? A.minutes(w.duration_seconds) : "",
                 w.logged_manually ? "logged by hand" : ""].filter(Boolean).join(" · ");
     return '<a class="card card--tap" href="#/h/' + esc(w.id) + '"><div class="row"><div class="grow"><h3 class="hist__title">' + esc(A.sessionTitle(w.session_key)) + "</h3>" +
       (what ? '<p class="hist__what">' + esc(what) + "</p>" : "") +

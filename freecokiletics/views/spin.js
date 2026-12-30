@@ -324,10 +324,13 @@
   function save() {
     if (!cur || cur.finished) return;
     var s = cur.s, dur = Math.round(Math.min(cur.audio.currentTime || 0, s.ride.seconds));
+    var early = dur < s.ride.seconds - 10;
     Store.saveWorkout({ id: cur.workoutId, user_id: S.me.id, session_key: s.key, block: null, kind: "cardio",
       week_start: A.cardioWeek(new Date(cur.startedAt)), started_at: cur.startedAt,
-      finished_at: new Date().toISOString(), duration_seconds: dur });
-    var result = { finished: true, duration: dur, sets: 0, workoutId: cur.workoutId, key: s.key };
+      // Ended before the ride's last 10 seconds: stopped early, for its share (points.js).
+      finished_at: early ? null : new Date().toISOString(), duration_seconds: dur,
+      done_share: early ? Math.round(dur / s.ride.seconds * 100) / 100 : null });
+    var result = { finished: true, early: early, duration: dur, sets: 0, workoutId: cur.workoutId, key: s.key };
     cur.finished = true;
     clearSaved();
     stop();

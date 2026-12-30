@@ -297,6 +297,40 @@ window.App = (function () {
   }
   /* The two states of a workout, in the same words everywhere (Javier,
      29 Dec 2026): finished is "Done ✓", not finished is "Stopped early". */
+  /* The two explanations a first-time user asked for (user test, 30 Dec 2026;
+     wording approved by Javier): what earns points, and the gym's short words.
+     A link anywhere — helpLink("points" | "words") — opens its sheet; one
+     listener for all of them, below. Change a rule in points.js → change it here. */
+  var HELP = {
+    points: { link: "How points work", title: "How points work", html:
+      '<ul class="help-list">' +
+        "<li><span>Finish a workout</span><b>100</b></li>" +
+        "<li><span>Faster than last time on the same session</span><b>+25</b></li>" +
+        "<li><span>Heavier than ever on a movement</span><b>+10 each</b></li>" +
+        "<li><span>Both days of a week done, and +10 more for each week in a row</span><b>+50</b></li>" +
+        "<li><span>Your 10th, 25th, 50th and 100th workout</span><b>+100, +250, +500, +1,000</b></li>" +
+        "<li><span>Stopped early: part of the 100, no extras</span><b></b></li>" +
+      "</ul>" +
+      '<p class="dim">Ten levels, from Tomás Pina at 0 to Messi at 16,000.</p>' },
+    words: { link: "Words used", title: "Words used", html:
+      '<dl class="help-words">' +
+        "<dt>AMRAP</dt><dd>As many rounds as possible in the time</dd>" +
+        "<dt>EMOM</dt><dd>Every minute on the minute</dd>" +
+        "<dt>WOD</dt><dd>Workout of the day, the main part</dd>" +
+        "<dt>BB · DB · KB</dt><dd>Barbell · dumbbell · kettlebell</dd>" +
+        "<dt>TRX</dt><dd>Suspension straps</dd>" +
+        "<dt>Bw</dt><dd>Bodyweight</dd>" +
+        "<dt>RIR</dt><dd>Reps in reserve: how many more you could have done</dd>" +
+        "<dt>Zone 1 to 5</dt><dd>How hard your heart works: 1 easy, 5 all out</dd>" +
+      "</dl>" },
+  };
+  function helpLink(k) {
+    return '<button class="textlink help-link" type="button" data-help="' + k + '" aria-haspopup="dialog">' + HELP[k].link + "</button>";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-help]"), h = b && HELP[b.getAttribute("data-help")];
+    if (h) UI.info({ title: h.title, html: h.html, ok: "Got it" });
+  });
   var DONE = "Done ✓", STOPPED = "Stopped early";
   // Is this workout the session in progress on this phone?
   function running(id) { var p = window.Runner && Runner.pending(); return !!(p && p.workoutId === id); }
@@ -543,7 +577,7 @@ window.App = (function () {
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
     dur: dur, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
-    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, running: running, deleteWorkout: deleteWorkout, kg: kg, count: count, netMessage: netMessage, scoreText: scoreText, sessionScore: sessionScore,
+    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, running: running, deleteWorkout: deleteWorkout, helpLink: helpLink, kg: kg, count: count, netMessage: netMessage, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,

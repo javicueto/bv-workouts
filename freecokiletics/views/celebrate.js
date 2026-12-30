@@ -26,7 +26,7 @@
   // One line of the breakdown, in the feed's words.
   function partLine(p) {
     var d = p.detail || {}, text;
-    if (p.kind === "workout") text = "Workout done";
+    if (p.kind === "workout") text = d.share != null ? A.STOPPED : "Workout done";
     else if (p.kind === "faster") text = "Faster than last time · " + minutes(d.was - d.now);
     else if (p.kind === "best") text = d.bests.length === 1
       ? "New personal best · " + exName(d.bests[0].exercise_id) + " " + d.bests[0].weight + " kg"
@@ -48,11 +48,12 @@
        long it took, the points as the big number, the workout's name, then
        the breakdown and the level; Done at the bottom. */
     var title = '<div class="celebrate__title">' + esc(s ? s.title : "Workout") + "</div>";
-    ov.innerHTML = '<div class="stageline"><span class="stageline__label">Workout done</span>' +
+    var what = result.early ? A.STOPPED : "Workout done";
+    ov.innerHTML = '<div class="stageline"><span class="stageline__label">' + what + "</span>" +
         '<span class="stageline__side">' + esc(minutes(result.duration || 0) + (result.sets ? " · " + result.sets + " sets" : "")) + "</span></div>" +
       '<div class="celebrate__body" aria-live="polite">' + title + '<p class="dim">Adding up your points…</p></div>' +
       '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" type="button" data-done>Done</button></div>';
-    var closing = false, release = UI.overlay(ov, "Workout done", close);
+    var closing = false, release = UI.overlay(ov, what, close);
     UI.enter(ov, "rise");
     function close() { if (closing) return; closing = true; release(); UI.leave(ov, function () { ov.remove(); }); }
     ov.querySelector("[data-done]").addEventListener("click", close);

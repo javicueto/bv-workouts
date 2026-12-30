@@ -259,6 +259,7 @@
         "<h1>" + esc(s ? s.title : "Workout " + ctx.key) + "</h1>" +
         (s ? A.intensityHTML(s) : "") +
         (s && s.estimate ? '<p class="dim">' + esc(A.estimateLong(s)) + "</p>" : "") +
+        A.helpLink("words") +
       "</div>" +
       (rec ? recordStrip(w) : "");
 

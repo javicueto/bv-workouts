@@ -16,6 +16,7 @@
     var list = A.P.cardio || [];
     app.innerHTML = topbar("Cardio days", "#/") +
       '<p class="dim cardio-intro">Outside the plan, whenever you want one. Each starts with the usual mobility warm-up and the Stairmaster, and ends with an easy cooldown, plus optional core.</p>' +
+      A.helpLink("words") +
       '<div class="list">' + list.map(function (s) {
         var wod = s.blocks.find(function (b) { return b.wod; });
         return '<a class="card card--tap cardio-card" href="#/view/' + esc(s.key) + '">' +

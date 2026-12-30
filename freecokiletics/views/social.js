@@ -64,7 +64,9 @@
     (d.comments || []).forEach(function (c) { slot(c.item_key).comments.push(c); });
 
     var items = [], inFeed = {};
-    d.workouts.slice().sort(newestFinished).slice(0, FEED_WORKOUTS).forEach(function (w) {
+    // The feed is finished workouts; one stopped early counts in the points only.
+    d.workouts.filter(function (w) { return w.finished_at && !(w.done_share != null && +w.done_share < 1); })
+      .sort(newestFinished).slice(0, FEED_WORKOUTS).forEach(function (w) {
       inFeed[w.id] = true;
       items.push({ key: "w:" + w.id, kind: "workout", owner: w.user_id, at: w.finished_at, w: w,
                    pts: people[w.user_id].pts.byWorkout[w.id].points });
@@ -104,7 +106,7 @@
         // Not while the name form is already showing at the top.
         (mine && ctx.canRename ? '<button class="btn btn--quiet btn--sm league__rename" type="button" data-rename>' + ICONS.pen + "Your name</button>" : "") +
         "</div>";
-    }).join("") + "</section>";
+    }).join("") + A.helpLink("points") + "</section>";
   }
 
   // ---------------------------------------------------------------- feed

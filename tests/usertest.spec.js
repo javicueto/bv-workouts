@@ -188,3 +188,41 @@ test("a WOD stopped early asks first, saves a score with no holes, and History s
   expect(await page.evaluate(() => App.scoreText({ letter: "B", score: { kind: "reps", label: "Burpees" } }, { B: [{ reps: 9 }, null, { reps: 7 }] })))
     .toBe("9 · – · 7 burpees");
 });
+
+test("a session ended early is saved as stopped early, for part of the points", async ({ app, page }) => {
+  await sessionAt(app, page, "6.2", 's.kind === "round" && s.block === "A" && s.round === 1');
+  await page.locator('.runner [data-act="next"]').click();               // one round done
+  await page.clock.runFor(1000);
+  await page.locator('[data-act="pause"]').click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "End and save now" }).click();
+  await expect(page.locator(".celebrate .stageline__label")).toHaveText("Stopped early");
+  await app.synced();
+  const row = (await app.db()).freeco_workouts[0];
+  expect(row.finished_at).toBeNull();
+  expect(Number(row.done_share)).toBeGreaterThan(0);
+  expect(Number(row.done_share)).toBeLessThan(0.5);
+  await page.locator(".celebrate [data-done]").click();
+  await page.clock.runFor(1000);
+  // Home does not call the day done.
+  await expect(page.locator(".day-card").nth(1).getByRole("link", { name: "Start" })).toBeVisible();
+});
+
+test("the two explanations open from their links", async ({ app, page }) => {
+  await app.open("#/social");
+  await page.getByRole("button", { name: "How points work" }).click();
+  await expect(page.locator(".sheet")).toContainText("Finish a workout");
+  await expect(page.locator(".sheet")).toContainText("Stopped early: part of the 100, no extras");
+  await page.locator(".sheet [data-v]").click();
+  await app.go("#/cardio");
+  await page.getByRole("button", { name: "Words used" }).click();
+  await expect(page.locator(".sheet")).toContainText("As many rounds as possible in the time");
+  const fits = await page.locator(".sheet").evaluate((el) => { const b = el.getBoundingClientRect(); return b.top >= 0 && b.right <= innerWidth; });
+  expect(fits).toBe(true);
+});
+
+test("Casillas rows on a rowing machine of its own", async ({ app, page }) => {
+  await app.open("#/view/cardio-casillas");
+  await expect(page.locator("#app")).toContainText("Rower");
+  expect(await page.evaluate(() => PROGRAMME.cardio.some((s) => JSON.stringify(s).includes("11379991")))).toBe(false);
+});

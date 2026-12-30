@@ -120,7 +120,7 @@ window.PROGRAMME = {
    "name": "BB shoulder press",
    "youtube_id": "5yWaNOvgFCM",
    "has_preview": true,
-   "preview_v": "be74e959"
+   "preview_v": "9af3310e"
   },
   "11250730": {
    "id": "11250730",
@@ -1273,6 +1273,14 @@ window.PROGRAMME = {
    "youtube_id": "Cs_50SAS3Ho",
    "has_preview": true,
    "preview_v": "5ba44a32",
+   "no_weight": true
+  },
+  "c-rower": {
+   "id": "c-rower",
+   "name": "Rower",
+   "youtube_id": "hpZ8b14d700",
+   "has_preview": true,
+   "preview_v": "a59f9e98",
    "no_weight": true
   },
   "c-burpee-target": {
@@ -5824,8 +5832,8 @@ window.PROGRAMME = {
      "rest_assumed": false,
      "exercises": [
       {
-       "id": "11379991",
-       "name": "Row machine",
+       "id": "c-rower",
+       "name": "Rower",
        "amount": 500,
        "unit": "m",
        "no_weight": true
@@ -7240,8 +7248,8 @@ window.PROGRAMME = {
        "sec": 45,
        "moves": [
         {
-         "id": "11379991",
-         "name": "Row machine",
+         "id": "c-rower",
+         "name": "Rower",
          "unit": "cal",
          "no_weight": true
         }
@@ -7335,8 +7343,8 @@ window.PROGRAMME = {
        "sec": 45,
        "moves": [
         {
-         "id": "11379991",
-         "name": "Row machine",
+         "id": "c-rower",
+         "name": "Rower",
          "unit": "cal",
          "no_weight": true
         }
@@ -7430,8 +7438,8 @@ window.PROGRAMME = {
        "sec": 45,
        "moves": [
         {
-         "id": "11379991",
-         "name": "Row machine",
+         "id": "c-rower",
+         "name": "Rower",
          "unit": "cal",
          "no_weight": true
         }
@@ -7525,8 +7533,8 @@ window.PROGRAMME = {
        "sec": 45,
        "moves": [
         {
-         "id": "11379991",
-         "name": "Row machine",
+         "id": "c-rower",
+         "name": "Rower",
          "unit": "cal",
          "no_weight": true
         }
@@ -7620,8 +7628,8 @@ window.PROGRAMME = {
        "sec": 45,
        "moves": [
         {
-         "id": "11379991",
-         "name": "Row machine",
+         "id": "c-rower",
+         "name": "Rower",
          "unit": "cal",
          "no_weight": true
         }
@@ -7652,8 +7660,8 @@ window.PROGRAMME = {
        "note": "Light bar"
       },
       {
-       "id": "11379991",
-       "name": "Row machine",
+       "id": "c-rower",
+       "name": "Rower",
        "unit": "cal",
        "no_weight": true
       }
@@ -8612,8 +8620,8 @@ window.PROGRAMME = {
      "rest_assumed": false,
      "exercises": [
       {
-       "id": "11379991",
-       "name": "Row machine",
+       "id": "c-rower",
+       "name": "Rower",
        "amount": 1000,
        "unit": "m",
        "no_weight": true

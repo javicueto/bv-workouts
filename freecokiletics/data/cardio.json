@@ -5,6 +5,7 @@
     "c-stairmaster":   { "name": "Stairmaster",       "youtube_id": "V2EQYdMw4Do", "no_weight": true },
     "c-squat-snatch":  { "name": "Squat snatch",      "youtube_id": "Iy0vPROslAA" },
     "c-echo-bike":     { "name": "Echo bike",         "youtube_id": "Cs_50SAS3Ho", "no_weight": true },
+    "c-rower":         { "name": "Rower",             "youtube_id": "hpZ8b14d700", "no_weight": true },
     "c-burpee-target": { "name": "Burpee to target",  "youtube_id": "7GZpMw42O8w", "no_weight": true },
     "c-box-jump":      { "name": "Box jump",          "youtube_id": "d9g06_FQv2Y", "no_weight": true },
     "c-wall-ball":     { "name": "Wall ball",         "youtube_id": "yn6QLKMtzTM" },
@@ -65,7 +66,7 @@
       "block": { "kind": "rounds", "name": "WOD", "rounds": 4, "rest_seconds": 0, "minutes_per_round": 5,
                  "zone": "Zone 3 · steady",
                  "exercises": [
-                   { "id": "11379991", "amount": 500, "unit": "m", "no_weight": true },
+                   { "id": "c-rower", "amount": 500, "unit": "m" },
                    { "id": "c-box-jump", "reps": 20, "note": "Step down" },
                    { "id": "c-wall-ball", "reps": 20, "note": "Two sets of 10" }
                  ] }
@@ -102,7 +103,7 @@
                    { "id": "c-kb-swing" },
                    { "id": "c-box-jump", "note": "Step down" },
                    { "id": "11279962", "note": "Light bar" },
-                   { "id": "11379991", "unit": "cal", "no_weight": true }
+                   { "id": "c-rower", "unit": "cal" }
                  ] }
     },
     {
@@ -133,7 +134,7 @@
       "block": { "kind": "rounds", "name": "WOD", "rounds": 3, "rest_seconds": 0, "minutes_per_round": 7,
                  "zone": "Zone 3 · easy-steady",
                  "exercises": [
-                   { "id": "11379991", "amount": 1000, "unit": "m", "no_weight": true },
+                   { "id": "c-rower", "amount": 1000, "unit": "m" },
                    { "id": "11372994", "reps": 25 },
                    { "id": "11329535", "reps": 25 }
                  ] }

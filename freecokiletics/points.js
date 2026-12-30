@@ -14,6 +14,11 @@
  *   - a full week (both of its sessions) ........ +50, and +10 more for every
  *                                                        week the streak has run
  *   - 10 / 25 / 50 / 100 workouts ............... +100 / 250 / 500 / 1000
+ *   - stopped early (Javier, 30 Dec 2026) ....... its share of the 100, rounded
+ *                                                 to 10, plus heavier-than-ever;
+ *                                                 never faster, a full week, the
+ *                                                 streak or a milestone
+ * A workout stopped early has `done_share` (0–1, db/014) and no finished_at.
  * A streak counts consecutive full weeks and stays alive while its last full
  * week is this week or last week.
  *
@@ -49,7 +54,11 @@
     var p = String(iso).slice(0, 10).split("-");
     return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000;
   }
-  function byFinished(a, b) { return a.finished_at < b.finished_at ? -1 : a.finished_at > b.finished_at ? 1 : 0; }
+  // Stopped before its last part: counted for its share only.
+  function partial(w) { return w.done_share != null && +w.done_share < 1; }
+  function counts(w) { return partial(w) ? +w.done_share > 0 : !!w.finished_at; }
+  function when(w) { return w.finished_at || w.started_at; }
+  function byWhen(a, b) { return when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0; }
 
   /* One person's points.
      workouts: their workouts (only finished ones count), with id, session_key,
@@ -64,7 +73,7 @@
      Returns the total, the status, the live streak, the points of every
      workout (byWorkout) and every achievement in order (events). */
   function compute(workouts, bests, today) {
-    var list = (workouts || []).filter(function (w) { return w.finished_at; }).slice().sort(byFinished);
+    var list = (workouts || []).filter(counts).slice().sort(byWhen);
     var bestsBy = {};
     (bests || []).forEach(function (b) { (bestsBy[b.workout_id] = bestsBy[b.workout_id] || []).push(b); });
     var total = 0, count = 0, maxEver = {}, lastTimed = {}, weekDone = {};
@@ -80,11 +89,12 @@
     list.forEach(function (w) {
       var parts = [], before = total;
       function add(kind, pts, detail) { parts.push({ kind: kind, pts: pts, detail: detail || null }); }
-      add("workout", RULES.workout);
-      count++;
+      var early = partial(w);
+      if (early) add("workout", Math.round(RULES.workout * +w.done_share / 10) * 10, { share: +w.done_share });
+      else { add("workout", RULES.workout); count++; }
 
       var cardio = w.kind === "cardio";
-      var timed = w.duration_seconds > 0 && !w.logged_manually && !cardio;
+      var timed = w.duration_seconds > 0 && !w.logged_manually && !cardio && !early;
       var prev = lastTimed[w.session_key];
       if (timed && prev && w.duration_seconds < prev.duration_seconds) {
         add("faster", RULES.faster, { was: prev.duration_seconds, now: w.duration_seconds });
@@ -105,7 +115,7 @@
          week (28 Dec 2026). The streak is read from which weeks are full, not
          from the order they were finished in: making up last week after this
          week is done used to reset it. */
-      if (w.week_start && !cardio) {
+      if (w.week_start && !cardio && !early) {
         var wk = w.week_start + "|" + String(w.session_key).split(".")[0];
         var seen = weekDone[wk] || (weekDone[wk] = {});
         var had = Object.keys(seen).length;
@@ -118,16 +128,16 @@
         }
       }
 
-      if (RULES.milestones[count]) add("milestone", RULES.milestones[count], { workouts: count });
+      if (!early && RULES.milestones[count]) add("milestone", RULES.milestones[count], { workouts: count });
 
       var pts = parts.reduce(function (s, p) { return s + p.pts; }, 0);
       total += pts;
       byWorkout[w.id] = { points: pts, parts: parts, total: total };
       parts.forEach(function (p) {
-        if (p.kind !== "workout") events.push({ kind: p.kind, workout_id: w.id, at: w.finished_at, pts: p.pts, detail: p.detail });
+        if (p.kind !== "workout") events.push({ kind: p.kind, workout_id: w.id, at: when(w), pts: p.pts, detail: p.detail });
       });
       var t0 = tierFor(before), t1 = tierFor(total);
-      if (t1.index > t0.index) events.push({ kind: "status", workout_id: w.id, at: w.finished_at, pts: 0, detail: { name: t1.name, level: t1.level, icon: t1.icon } });
+      if (t1.index > t0.index) events.push({ kind: "status", workout_id: w.id, at: when(w), pts: 0, detail: { name: t1.name, level: t1.level, icon: t1.icon } });
     });
 
     var fullDays = Object.keys(fullAt).map(Number).sort(function (a, b) { return a - b; });

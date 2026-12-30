@@ -157,6 +157,16 @@ p  { margin: 0; }
 }
 .textlink:active { color: var(--text); }
 .textlink svg { width: 14px; height: 14px; flex: none; }
+/* The help sheets (core.js HELP): what earns points, the gym's short words. */
+.help-link { justify-self: start; align-self: flex-start; min-height: var(--tap); }
+.help-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.help-list li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--edge); padding: var(--tight) 0; border-top: 1px solid var(--line-soft); }
+.help-list li:first-child { border-top: 0; }
+.help-list b { flex: none; font-family: var(--font-display); font-size: var(--fs-lg); color: var(--accent); text-align: right; }
+.help-words { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--tight) var(--edge); }
+.help-words dt { font-weight: 700; }
+.help-words dd { margin: 0; color: var(--text-dim); }
+.sheet { max-height: calc(100svh - 2 * var(--edge)); overflow-y: auto; }
 .textlink--accent { color: var(--accent); font-weight: 600; text-decoration-color: currentColor; }
 .textlink--inline { position: relative; min-height: 0; }
 .textlink--inline::after { content: ""; position: absolute; inset: 50% -8px auto; height: var(--tap); transform: translateY(-50%); }

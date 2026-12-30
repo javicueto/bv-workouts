@@ -25,6 +25,19 @@
     "c-burpee-target": {
       "start": 0.8,
       "why": "Cardio day — the reps end at ~9s, then the OPEX end card."
+    },
+    "11250706": {
+      "crop": [
+        0.4,
+        0,
+        0.6,
+        1
+      ],
+      "why": "BB shoulder press — the lifter stands in the right third beside a list of text; tiles centre-crop, so they showed the text and half a lifter (user test, 30 Dec 2026). Cropped to the right 60%: the lifter is centred."
+    },
+    "c-rower": {
+      "start": 6,
+      "why": "Cardio day — a real rowing machine, side view (the coach's 'Row machine' clip is a plate-loaded strength machine; user test, 30 Dec 2026). Strokes run from 6s."
     }
   }
 }

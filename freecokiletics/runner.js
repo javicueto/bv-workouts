@@ -369,19 +369,35 @@ window.Runner = (function () {
     save(); render();
   }
 
+  /* How much of the session is done, 0–1: the parts and rounds behind you out
+     of all of them (rests don't count). 1 on the end screen. */
+  function doneShare() {
+    var all = 0, done = 0;
+    state.steps.forEach(function (s, n) {
+      if (s.kind === "rest" || s.kind === "done") return;
+      all++; if (n < state.i) done++;
+    });
+    return all ? Math.round(done / all * 100) / 100 : 1;
+  }
+  /* Ended before the last part (the pause screen's "End and save now"), a
+     workout is saved as stopped early: no finished_at, its share in done_share
+     (db/014). It used to be saved as done, with full points, after one round. */
   function finish() {
-    var finished = new Date().toISOString();
+    var share = doneShare(), early = share < 1;
+    var finished = early ? null : new Date().toISOString();
     var dur = Math.round(activeMs() / 1000);                 // paused time is not workout time
     var session = window.App.sessionByKey(state.key);
     var sets = Object.keys(state.logs).length;
     var hasScore = state.scores && Object.keys(state.scores).length;
     Store.saveWorkout({ id: state.workoutId, user_id: state.userId, session_key: state.key,
       block: session.block, kind: state.kind || "plan", week_start: state.weekStart, started_at: state.startedAt,
-      finished_at: finished, duration_seconds: dur, score: hasScore ? state.scores : null });
+      finished_at: finished, duration_seconds: dur, score: hasScore ? state.scores : null,
+      done_share: early ? share : null });
     var id = state.workoutId, key = state.key;                 // clear() forgets them
     var exit = onExit;
-    Sound.done(); unmount(); clear();
-    exit && exit({ finished: true, duration: dur, sets: sets, workoutId: id, key: key });
+    if (!early) Sound.done();
+    unmount(); clear();
+    exit && exit({ finished: true, early: early, duration: dur, sets: sets, workoutId: id, key: key });
   }
 
   /* A timed block is over: the jingle — unless it was the session's last

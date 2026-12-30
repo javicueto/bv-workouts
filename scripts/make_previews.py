@@ -72,12 +72,19 @@ def build(src, dest, override=None):
         # Short clips: take them whole rather than starting past the end.
         start = 0.0 if dur < length + 0.5 else min(dur * START_FRACTION, dur - length)
 
+    # "crop": [x, y, w, h] as fractions of the frame, for a clip whose subject
+    # is off-centre beside text (every tile centre-crops, so the text showed).
+    crop = ""
+    if override and override.get("crop"):
+        x, y, w, h = (float(v) for v in override["crop"])
+        crop = f"crop=iw*{w}:ih*{h}:iw*{x}:ih*{y},"
+
     # Frames are transient and numerous — keep them out of the synced Drive folder.
     with tempfile.TemporaryDirectory(prefix="preview-frames-") as tmp:
         tmp = pathlib.Path(tmp)
         subprocess.run(
             [FFMPEG, "-v", "error", "-ss", f"{start:.2f}", "-t", str(length), "-i", str(src),
-             "-vf", f"fps={FPS},scale=w={WIDTH}:h={WIDTH}"
+             "-vf", f"{crop}fps={FPS},scale=w={WIDTH}:h={WIDTH}"
                     ":force_original_aspect_ratio=decrease:flags=lanczos",
              "-an", str(tmp / "f_%04d.png")],
             check=True)

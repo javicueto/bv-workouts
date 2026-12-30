@@ -636,15 +636,18 @@ window.Store = (function () {
       if (!rows || rows.length < PAGE) return out;
     }
   }
+  // What the points read: a finished workout, or one stopped early with part of it done (points.js).
+  function counted(w) { return !!w.finished_at || +w.done_share > 0; }
   async function social(userId) {
     if (!sb() || !userId) return null;
     var d, at = null;
     try {
       needNetwork();
       var workouts = await allRows(function () {
-        return sb().from(T_WORKOUTS).select("id, user_id, session_key, block, kind, week_start, started_at, finished_at, duration_seconds, logged_manually")
-          .not("finished_at", "is", null).order("finished_at", { ascending: false });
+        return sb().from(T_WORKOUTS).select("id, user_id, session_key, block, kind, week_start, started_at, finished_at, duration_seconds, logged_manually, done_share")
+          .order("started_at", { ascending: false });
       });
+      workouts = workouts.filter(counted);            // finished, or stopped early with something done
       var recent = workouts.slice(0, SOCIAL_RECENT).map(function (w) { return w.id; });
       var got = await Promise.all([
         allRows(function () { return sb().from(V_BEST).select("workout_id, user_id, exercise_id, weight").order("workout_id"); }),
@@ -703,8 +706,8 @@ window.Store = (function () {
       needNetwork();
       var got = await Promise.all([
         allRows(function () {
-          return sb().from(T_WORKOUTS).select("id, user_id, session_key, kind, week_start, started_at, finished_at, duration_seconds, logged_manually")
-            .eq("user_id", userId).not("finished_at", "is", null).order("finished_at");
+          return sb().from(T_WORKOUTS).select("id, user_id, session_key, kind, week_start, started_at, finished_at, duration_seconds, logged_manually, done_share")
+            .eq("user_id", userId).order("started_at");
         }),
         allRows(function () { return sb().from(V_BEST).select("workout_id, user_id, exercise_id, weight").eq("user_id", userId).order("workout_id"); }),
       ]);
@@ -716,7 +719,7 @@ window.Store = (function () {
         bests = c.d.bests.filter(function (b) { return b.user_id === userId; });
       } else { workouts = []; bests = []; partial = true; }
     }
-    workouts = withQueued(workouts, qd).filter(function (w) { return w.finished_at; });
+    workouts = withQueued(workouts, qd).filter(counted);
     // Heaviest per workout and movement, counting sets still waiting to upload.
     var best = {};
     function keep(b) {

@@ -113,5 +113,20 @@ check("a session from another block does not complete the week", r.fullWeeks ===
 r = P.compute([x1, x2, x3], [], "2026-12-31");
 check("the week's own second session does", r.fullWeeks === 1 && r.byWorkout[x3.id].parts.some(function (x) { return x.kind === "week"; }));
 
+// 7 · stopped early (30 Dec 2026): its share of the 100, heavier-than-ever, nothing else.
+var e1 = w("6.1", "2026-12-28", "2026-12-28T09:00:00Z", 3600);
+var e2 = Object.assign(w("6.2", "2026-12-28", null, 600), { started_at: "2026-12-29T09:00:00Z", done_share: 0.38 });
+r = P.compute([e1, e2], [{ workout_id: e1.id, exercise_id: "a", weight: 20 }, { workout_id: e2.id, exercise_id: "a", weight: 25 }], "2026-12-30");
+check("stopped early earns its share, rounded to 10", r.byWorkout[e2.id].parts[0].pts === 40);
+check("…and heavier than ever", r.byWorkout[e2.id].points === 50);
+check("…but is no full week and no workout in the count", r.fullWeeks === 0 && r.workouts === 1);
+var e3 = Object.assign(w("6.2", "2026-12-28", null, 5), { started_at: "2026-12-29T10:00:00Z", done_share: 0 });
+var e4 = Object.assign(w("6.2", "2026-12-28", null, 5), { started_at: "2026-12-29T11:00:00Z" });   // still running: no share at all
+r = P.compute([e1, e3, e4], [], "2026-12-30");
+check("nothing done, or still running, earns nothing", r.total === 100 && !r.byWorkout[e3.id] && !r.byWorkout[e4.id]);
+var e5 = Object.assign(w("6.1", "2026-12-21", null, 60), { started_at: "2026-12-22T09:00:00Z", done_share: 0.9 });
+r = P.compute([e5, e1], [], "2026-12-30");
+check("a short stopped run does not make the next one “faster”", !r.byWorkout[e1.id].parts.some(function (x) { return x.kind === "faster"; }));
+
 console.log(failures ? "\n" + failures + " FAILED" : "\nall passed");
 process.exit(failures ? 1 : 0);

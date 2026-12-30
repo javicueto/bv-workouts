@@ -88,7 +88,12 @@ window.UI = (function () {
       back.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
         '<h2 id="sheet-t">' + esc(o.title || "") + "</h2>" + (o.html || "") +
         '<button class="btn btn--primary btn--block" data-v="1">' + esc(o.ok || "Got it") + "</button></div>";
-      function close() { back.classList.remove("in"); document.removeEventListener("keydown", onKey, true); setTimeout(function () { back.remove(); }, 180); resolve(); }
+      var closed = false, off = onLeave(function () { close(); });      // goes away with its screen (dismissAll)
+      function close() {
+        if (closed) return;
+        closed = true; off();
+        back.classList.remove("in"); document.removeEventListener("keydown", onKey, true); setTimeout(function () { back.remove(); }, 180); resolve();
+      }
       function onKey(e) { if (e.key === "Escape") close(); }
       back.addEventListener("click", function (e) { if (e.target.closest("[data-v]") || e.target === back) close(); });
       document.addEventListener("keydown", onKey, true);
