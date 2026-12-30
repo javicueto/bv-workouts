@@ -226,3 +226,25 @@ test("Casillas rows on a rowing machine of its own", async ({ app, page }) => {
   await expect(page.locator("#app")).toContainText("Rower");
   expect(await page.evaluate(() => PROGRAMME.cardio.some((s) => JSON.stringify(s).includes("11379991")))).toBe(false);
 });
+
+// From the code review of 30 Dec 2026.
+test("a ride stopped early is a workout in History, not an empty session", async ({ app, page }) => {
+  const ride = finishedWorkout("spin-fatburner-45", weekStart(0), { row: { finished_at: null, duration_seconds: 1800, done_share: 0.67 } });
+  await app.open("#/history", { seed: { freeco_workouts: [ride] } });
+  await expect(page.locator("#app")).toContainText("Stopped early");
+  await expect(page.locator("#clr")).toHaveCount(0);
+});
+
+test("a stopped workout given an end time on its record counts as finished", async ({ app, page }) => {
+  const w = finishedWorkout("6.1", weekStart(0), { daysAgo: 1, row: { finished_at: null, duration_seconds: 900, done_share: 0.25 } });
+  const finishedDay = w.started_at.slice(0, 10);
+  await app.open("#/h/" + w.id, { seed: { freeco_workouts: [w] } });
+  await page.locator("#times").getByRole("button", { name: "Edit" }).click();
+  await page.locator('#times [name="d"]').fill(finishedDay);
+  await page.locator('#times [name="en"]').fill("18:45");
+  await page.locator("#times").getByRole("button", { name: "Save" }).click();
+  await app.synced();
+  const row = (await app.db()).freeco_workouts[0];
+  expect(row.finished_at).not.toBeNull();
+  expect(row.done_share).toBeNull();
+});

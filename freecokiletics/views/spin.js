@@ -329,7 +329,7 @@
       week_start: A.cardioWeek(new Date(cur.startedAt)), started_at: cur.startedAt,
       // Ended before the ride's last 10 seconds: stopped early, for its share (points.js).
       finished_at: early ? null : new Date().toISOString(), duration_seconds: dur,
-      done_share: early ? Math.round(dur / s.ride.seconds * 100) / 100 : null });
+      done_share: early ? Math.min(0.99, Math.round(dur / s.ride.seconds * 100) / 100) : null });
     var result = { finished: true, early: early, duration: dur, sets: 0, workoutId: cur.workoutId, key: s.key };
     cur.finished = true;
     clearSaved();

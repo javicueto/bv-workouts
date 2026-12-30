@@ -85,7 +85,7 @@
       '<div class="record__row">' +
         '<div class="record__body">' +
           // Not finished: say so, in History's own words, not "Done".
-          '<div class="record__label">' + (!w.finished_at ? A.STOPPED : w.logged_manually ? A.DONE + " · logged by hand" : A.DONE) + "</div>" +
+          '<div class="record__label">' + (A.statusText(w) + (w.finished_at && w.logged_manually ? " · logged by hand" : "")) + "</div>" +
           // Date on one line, times on the next — as on the done day card.
           '<div class="record__when">' +
             '<span class="rv">' + esc(A.dayDate(w.started_at)) + "</span>" +
@@ -369,7 +369,8 @@
       if (minute(r.start) === minute(w.started_at) && minute(r.end) === minute(w.finished_at)) {
         return "Nothing changed";
       }
-      var row = Object.assign({}, w, { started_at: r.start, finished_at: r.end, duration_seconds: r.seconds });
+      var row = Object.assign({}, w, { started_at: r.start, finished_at: r.end, duration_seconds: r.seconds,
+        done_share: null });      // given an end by hand, a stopped workout is a finished one: for the points too
       delete row.freeco_sets; delete row.set_count; delete row.times; delete row.runs;   // view-only, not columns
       Store.saveWorkout(row);
       rec.w = w = row;

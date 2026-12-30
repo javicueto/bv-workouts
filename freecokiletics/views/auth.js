@@ -30,7 +30,7 @@
     if (/for security purposes|rate limit|too many|seconds/i.test(m)) return "Too many emails just now — wait a minute and try again.";
     if (/password should be at least/i.test(m)) return "Password needs at least 6 characters.";
     if (/same.*password|different from the old/i.test(m)) return "That’s your current password — choose a new one.";
-    if (!navigator.onLine || /failed to fetch|load failed|networkerror/i.test(m)) return A.netMessage(err);
+    if (A.isNetworkError(err)) return A.netMessage(err);
     return m || fallback;
   }
 

@@ -233,7 +233,10 @@ window.App = (function () {
   function netMessage(err) {
     var m = (err && err.message) || "";
     if (!navigator.onLine) return "You’re offline.";
-    return !m || /failed to fetch|load failed|networkerror|network request/i.test(m) ? "Couldn’t reach the server." : m;
+    return !m || isNetworkError(err) ? "Couldn’t reach the server." : m;
+  }
+  function isNetworkError(err) {
+    return !navigator.onLine || /failed to fetch|load failed|networkerror|network request/i.test((err && err.message) || "");
   }
 
   // ---------------------------------------------------------------- schedule
@@ -334,6 +337,8 @@ window.App = (function () {
   var DONE = "Done ✓", STOPPED = "Stopped early";
   // Is this workout the session in progress on this phone?
   function running(id) { var p = window.Runner && Runner.pending(); return !!(p && p.workoutId === id); }
+  // What a workout is, in the app's three words (History's rows and the record's top line).
+  function statusText(w) { return w.finished_at ? DONE : running(w.id) ? "In progress" : STOPPED; }
   /* Deleting a workout that is still running ends the session too. Resumed
      after its row was deleted, every set it logged was refused by the server
      and lost, with the end screen saying "15 sets". */
@@ -577,7 +582,7 @@ window.App = (function () {
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
     dur: dur, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
-    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, running: running, deleteWorkout: deleteWorkout, helpLink: helpLink, kg: kg, count: count, netMessage: netMessage, scoreText: scoreText, sessionScore: sessionScore,
+    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, running: running, isNetworkError: isNetworkError, statusText: statusText, deleteWorkout: deleteWorkout, helpLink: helpLink, kg: kg, count: count, netMessage: netMessage, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,

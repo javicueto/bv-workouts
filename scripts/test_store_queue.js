@@ -92,6 +92,8 @@ function fakeServer() {
   return srv;
 }
 function loadStore(w) {
+  // points.js too: the store asks it which workouts count.
+  w.Points = require(path.join(__dirname, "..", "freecokiletics", "points.js"));
   var src = fs.readFileSync(path.join(__dirname, "..", "freecokiletics", "store.js"), "utf8");
   vm.runInNewContext(src, w);
   return w.Store;

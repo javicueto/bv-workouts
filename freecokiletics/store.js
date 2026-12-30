@@ -636,8 +636,6 @@ window.Store = (function () {
       if (!rows || rows.length < PAGE) return out;
     }
   }
-  // What the points read: a finished workout, or one stopped early with part of it done (points.js).
-  function counted(w) { return !!w.finished_at || +w.done_share > 0; }
   async function social(userId) {
     if (!sb() || !userId) return null;
     var d, at = null;
@@ -647,8 +645,9 @@ window.Store = (function () {
         return sb().from(T_WORKOUTS).select("id, user_id, session_key, block, kind, week_start, started_at, finished_at, duration_seconds, logged_manually, done_share")
           .order("started_at", { ascending: false });
       });
-      workouts = workouts.filter(counted);            // finished, or stopped early with something done
-      var recent = workouts.slice(0, SOCIAL_RECENT).map(function (w) { return w.id; });
+      workouts = workouts.filter(Points.counts);     // finished, or stopped early with something done
+      // Sets are read for what the feed shows: the newest finished workouts.
+      var recent = workouts.filter(function (w) { return w.finished_at; }).slice(0, SOCIAL_RECENT).map(function (w) { return w.id; });
       var got = await Promise.all([
         allRows(function () { return sb().from(V_BEST).select("workout_id, user_id, exercise_id, weight").order("workout_id"); }),
         recent.length ? allRows(function () {
@@ -719,7 +718,7 @@ window.Store = (function () {
         bests = c.d.bests.filter(function (b) { return b.user_id === userId; });
       } else { workouts = []; bests = []; partial = true; }
     }
-    workouts = withQueued(workouts, qd).filter(counted);
+    workouts = withQueued(workouts, qd).filter(Points.counts);
     // Heaviest per workout and movement, counting sets still waiting to upload.
     var best = {};
     function keep(b) {

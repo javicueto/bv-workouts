@@ -17,7 +17,7 @@
       (what ? '<p class="hist__what">' + esc(what) + "</p>" : "") +
       '<p class="dim">' + esc(when) + "</p></div>" +
       (w.finished_at ? '<span class="badge badge--good">' + A.DONE + "</span>"
-        : '<span class="badge">' + (A.running(w.id) ? "In progress" : A.STOPPED) + "</span>") + "</div></a>";
+        : '<span class="badge">' + A.statusText(w) + "</span>") + "</div></a>";
   }
   /* Newest first, under the calendar week each was done in. */
   function groups(rows, gap) {
@@ -47,7 +47,7 @@
     if (A.stale(t)) return;
     // Opened and left without logging anything: noise from before sessions
     // were only saved on the first logged round. Offered for one-tap removal.
-    var empty = rows.filter(function (w) { return !w.finished_at && !w.set_count; });
+    var empty = rows.filter(function (w) { return !w.finished_at && !w.set_count && w.done_share == null; });      // stopped early (a ride has no sets) is not empty
     var real = rows.filter(function (w) { return empty.indexOf(w) === -1; });
     app.innerHTML = topbar("History", "#/") + A.savedNotice(Store.savedAt(rows)) +
       (empty.length

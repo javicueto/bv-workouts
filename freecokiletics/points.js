@@ -148,7 +148,7 @@
              fullWeeks: fullWeeks, workouts: count, byWorkout: byWorkout, events: events };
   }
 
-  var api = { LADDER: LADDER, RULES: RULES, tierFor: tierFor, compute: compute };
+  var api = { LADDER: LADDER, RULES: RULES, tierFor: tierFor, compute: compute, partial: partial, counts: counts };
   root.Points = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

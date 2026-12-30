@@ -65,7 +65,7 @@
 
     var items = [], inFeed = {};
     // The feed is finished workouts; one stopped early counts in the points only.
-    d.workouts.filter(function (w) { return w.finished_at && !(w.done_share != null && +w.done_share < 1); })
+    d.workouts.filter(function (w) { return w.finished_at; })
       .sort(newestFinished).slice(0, FEED_WORKOUTS).forEach(function (w) {
       inFeed[w.id] = true;
       items.push({ key: "w:" + w.id, kind: "workout", owner: w.user_id, at: w.finished_at, w: w,

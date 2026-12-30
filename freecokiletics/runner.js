@@ -113,12 +113,16 @@ window.Runner = (function () {
   /* opts.countIn: play 3 · 2 · 1 · Go! first — a session just started, not a
      resumed one. Off by default, so anything else that mounts the runner
      (the layout sweep) gets the screens straight away. */
+  // Every clock a session can have running; mount and unmount both stop them all.
+  function stopTimers() {
+    stopClock(); stopCountIn(); stopRoundIntro();
+    if (countdown) { countdown.stop(); countdown = null; }
+  }
   function mount(el, exit, opts) {
     /* Mounted over a session that was never unmounted (the address changed by
        hand or by the browser's Back, then Resume): its rest was still counting
        and moved the NEW mount on a step — a round skipped, unlogged. */
-    stopClock(); stopCountIn(); stopRoundIntro();
-    if (countdown) { countdown.stop(); countdown = null; }
+    stopTimers();
     container = el; onExit = exit; Sound.want(true); Sound.unlock(); WakeLock.on();
     // Back from "Go home, resume later": the time away was a pause.
     if (state.pausedAt) { state.pausedMs = (state.pausedMs || 0) + Date.now() - state.pausedAt; delete state.pausedAt; save(); }
@@ -131,8 +135,7 @@ window.Runner = (function () {
   }
   function unmount() {
     Sound.want(false);                     // hand the phone's audio back (timer.js)
-    stopClock(); stopCountIn(); stopRoundIntro();
-    if (countdown) { countdown.stop(); countdown = null; }
+    stopTimers();
     var hs = document.querySelector(".hold-screen"); if (hs) hs.remove();   // leaving mid-hold
     setResting(false); WakeLock.off();
     // The screen that mounted it is gone: its exit must not run for a later
@@ -789,7 +792,8 @@ window.Runner = (function () {
     var target = line.getAttribute("data-target");      // one source of truth
     // Emptied or not a number: the programme's own figure shows, since that is what is saved.
     var n = window.App.count(inp.value), v = n == null ? "" : String(n);
-    if (nSpan) nSpan.textContent = v !== "" ? v : (target != null ? target : nSpan.textContent);
+    var shown = v !== "" ? v : target;
+    if (nSpan && shown != null) nSpan.textContent = shown;
     var edited = target != null && v !== "" && +v !== +target;
     line.classList.toggle("is-edited", edited);
     if (reset) reset.hidden = !edited;
@@ -1630,7 +1634,11 @@ window.Runner = (function () {
       if (rb) rb.addEventListener("click", function () { addRound(1); });
       if (rm) rm.addEventListener("click", function () { addRound(-1); });
     }
+    var completed = false;
     function complete(quiet) {
+      // Once only: "Finish this part now?" answered after the clock had already run out ended it twice and skipped a step.
+      if (completed) return;
+      completed = true;
       setResting(false);
       if (!quiet) blockJingle();
       if (!needsRecord(step)) { advance(step); return; }

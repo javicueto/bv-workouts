@@ -11,5 +11,5 @@ window.FREECO_CONFIG = {
   // gone (they get an empty app and see nobody's data — row-level security).
   // Off since 12 Sep 2026, once Nacho's account was in. Turn it on only while
   // someone new needs to sign up, then off again.
-  allowSignup: false,
+  allowSignup: true,
 };

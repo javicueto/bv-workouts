@@ -73,7 +73,8 @@
       var sd = document.getElementById("sd").value, err = document.getElementById("perr"), btn = document.getElementById("psave");
       if (!sd) { err.textContent = "Pick a start date."; err.hidden = false; return; }
       // A mistyped year (1900, 2099) made a plan no screen could show.
-      if (Math.abs(new Date(sd + "T00:00:00") - A.today()) > 2 * 366 * 864e5) {
+      // Only a date just typed is checked: a plan that began over two years ago must stay editable.
+      if (sd !== (S.PLAN && S.PLAN.start_date) && Math.abs(new Date(sd + "T00:00:00") - A.today()) > 2 * 366 * 864e5) {
         err.textContent = "Pick a start date within two years of today."; err.hidden = false; return;
       }
       // Weeks run Monday to Sunday, so a plan always starts on a Monday.
