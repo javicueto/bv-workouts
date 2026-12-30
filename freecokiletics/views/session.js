@@ -482,13 +482,15 @@
     A.ticket();
     var s = A.sessionByKey(key);
     if (!s) { location.hash = "#/"; return; }
+    // The date is the START's day: just after midnight the start is still yesterday, and with today's
+    // date the form's own times read as ending tomorrow, so Save refused them as in the future.
     var now = new Date(), from = new Date(now.getTime() - 75 * 60000);
     app.innerHTML = topbar(null, "#/") +
       '<div class="stack">' +
         '<div class="eyebrow">Mark as done</div><h1>' + esc(s.title) + "</h1>" +
         '<p class="dim">For a session done without the phone. It’s saved with its times, no weights.</p>' +
         '<form id="lf" class="card stack">' +
-          '<div class="field"><label for="d">Date</label><input class="input" id="d" type="date" value="' + A.dateVal(now) + '"></div>' +
+          '<div class="field"><label for="d">Date</label><input class="input" id="d" type="date" value="' + A.dateVal(from) + '"></div>' +
           '<div class="time-row">' +
             '<div class="field"><label for="st">Start</label><input class="input" id="st" type="time" value="' + A.timeVal(from) + '"></div>' +
             '<div class="field"><label for="en">End</label><input class="input" id="en" type="time" value="' + A.timeVal(now) + '"></div>' +

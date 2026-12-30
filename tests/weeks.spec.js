@@ -55,6 +55,8 @@ test("a cardio day is filed under the week it is done in", async ({ app, page })
 });
 
 test("Mark as done from an old week files it under the date's week and lands there", async ({ app, page }) => {
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  await page.clock.install({ time: noon });
   await app.open("#/week/" + weekStart(-12));
   await page.locator(".day-card").first().getByRole("link", { name: "Mark as done" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -77,4 +79,14 @@ test("Home does not show a deleted workout as done", async ({ app, page }) => {
   await page.evaluate(() => { window.__fake.hang(true); });
   await app.go("#/");
   await expect(page.locator(".day-card").first().getByRole("link", { name: "Start" })).toBeVisible();
+});
+
+test("Mark as done just after midnight saves with the times it proposes", async ({ app, page }) => {
+  const late = new Date(); late.setHours(0, 10, 0, 0);
+  await page.clock.install({ time: late });
+  await app.open("#/log/1.1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await app.synced();
+  const row = (await app.db()).freeco_workouts[0];
+  expect(row).toMatchObject({ session_key: "1.1", logged_manually: true, duration_seconds: 75 * 60 });
 });
