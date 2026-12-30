@@ -784,8 +784,8 @@ window.Runner = (function () {
     var off = Sound.muted(), stuck = !off && Sound.stuck();
     return '<span class="pause-sound__state' + (stuck ? " is-stuck" : "") + '" role="status">' +
         (off ? "Sound off" : stuck ? "Sound stopped · tap Test" : "Sound on") + "</span>" +
-      (off ? "" : '<button class="btn btn--quiet btn--sm" type="button" data-p="sound-test">' + ICONS.volumeHigh + "Test</button>") +
-      '<button class="btn btn--quiet btn--sm" type="button" data-p="sound-mute">' +
+      (off ? "" : '<button class="btn btn--ghost btn--sm" type="button" data-p="sound-test">' + ICONS.volumeHigh + "Test</button>") +
+      '<button class="btn btn--ghost btn--sm" type="button" data-p="sound-mute">' +
         (off ? ICONS.volumeHigh + "Turn on" : ICONS.volumeXmark + "Mute") + "</button>" +
       mixLine();
   }
@@ -808,15 +808,24 @@ window.Runner = (function () {
     setResting(false);                             // the pause screen is not a rest
     var ov = document.createElement("div");
     ov.className = "pause-screen";
-    ov.innerHTML = '<div class="pause-screen__label">Paused</div>' +
-      '<div class="pause-screen__title">' + esc(state.title) + "</div>" +
-      '<div class="pause-screen__time" aria-label="Time in this session">' + clockText() + "</div>" +
+    /* Left-aligned from the top, like the timers (Javier, 30 Dec 2026): the
+       session's time as the big number, where you stopped (the session's own
+       progress bar) and how long is left; the sound row; Resume as the one big
+       button, the rest smaller, Discard a little apart. */
+    var clock = clockText();
+    ov.innerHTML = '<div class="pause-screen__block">' +
+        '<div class="pause-screen__top"><div class="pause-screen__label">Paused</div><div class="pause-screen__left">' + esc(leftText()) + "</div></div>" +
+        '<div class="timerface' + (clock.length > 5 ? " is-long is-hours" : clock.length > 4 ? " is-long" : " is-clock") + '">' +
+          '<div class="timerface__num" aria-label="Time in this session">' + clock + "</div></div>" +
+        progressBar(state.steps[state.i]) +
+        '<div class="pause-screen__title">' + esc(state.title) + "</div>" +
+      "</div>" +
       '<div class="pause-sound" id="psound">' + soundRowHTML() + "</div>" +
       '<div class="pause-screen__actions">' +
         '<button class="btn btn--primary btn--big btn--block" type="button" data-p="resume">' + ICONS.play + "Resume</button>" +
-        '<button class="btn btn--ghost btn--block" type="button" data-p="home">Go home, resume later</button>' +
-        '<button class="btn btn--ghost btn--block" type="button" data-p="end">End and save now</button>' +
-        '<button class="btn btn--quiet btn--danger-text btn--block" type="button" data-p="discard">Discard this workout</button>' +
+        '<button class="btn btn--ghost btn--sm btn--block" type="button" data-p="home">Go home, resume later</button>' +
+        '<button class="btn btn--ghost btn--sm btn--block" type="button" data-p="end">End and save now</button>' +
+        '<button class="btn btn--ghost btn--sm btn--danger-text btn--block pause-screen__apart" type="button" data-p="discard">Discard this workout</button>' +
       "</div>";
     var release = UI.overlay(ov, "Paused", resumeNow), closing = false;
     UI.enter(ov, "rise");
@@ -1193,16 +1202,26 @@ window.Runner = (function () {
   // ---------------------------------------------------------------- tabata
   function tabataBody(step) {
     var tb = step.tabata, moves = tb.exercises, cycles = tb.cycles || 8;
+    /* Before it starts, in the order it runs (Javier, 30 Dec 2026): the label
+       and the cycles on one line, the big number, a segment per cycle (all
+       still to come), the movements; the buttons at the bottom. */
     return '<section class="tabata" id="tab">' +
-        '<div class="thumb-grid thumb-grid--2">' + moves.map(function (m) {
-          return moveThumb({ id: m.id, name: m.name, reps: m.per_side ? "Left / right" : "" }); }).join("") + "</div>" +
-        '<div class="tabata__phase">Ready</div>' +
-        '<div class="tabata__time">' + tb.work_seconds + "/" + tb.rest_seconds + "</div>" +
-        '<div class="tabata__cycle">' + cycles + " cycles · " + window.App.dur(cycles * tb.work_seconds + (cycles - 1) * tb.rest_seconds) + " · alternating</div>" +
-        '<button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
-        // Skip and Back side by side, as on every other step (28 Dec 2026: there was no way back from here).
-        '<div class="actions actions--quiet"><button class="btn btn--quiet" data-act="back">Back</button>' +
-        '<button class="btn btn--quiet" data-act="skip">Skip block</button></div>' +
+        '<div class="tabata__block">' +
+          '<div class="tabata__top"><div class="tabata__phase tabata__phase--work">Ready</div>' +
+            '<div class="tabata__cycle">' + cycles + " cycles · " + window.App.dur(cycles * tb.work_seconds + (cycles - 1) * tb.rest_seconds) + " · alternating</div></div>" +
+          '<div class="timerface timerface--slash"><div class="timerface__num">' + tb.work_seconds + "/" + tb.rest_seconds + "</div></div>" +
+          '<div class="tabata__cycles" aria-hidden="true">' + new Array(cycles + 1).join("<i></i>") + "</div>" +
+        "</div>" +
+        // The name first, "Left / right" under it: two tiles side by side keep their names on one line.
+        '<div class="thumb-grid thumb-grid--2 tabata__moves">' + moves.map(function (m) {
+          var img = preview(m.id);
+          return '<button class="thumb" type="button" data-zoom="' + esc(m.id) + '">' +
+            (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<span class="thumb__none"></span>') +
+            '<span class="thumb__name">' + window.App.cueHTML(m.name) + (m.per_side ? "<small>Left / right</small>" : "") + "</span></button>"; }).join("") + "</div>" +
+        '<div class="tabata__foot"><button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
+          // Skip and Back side by side, as on every other step (28 Dec 2026: there was no way back from here).
+          '<div class="actions actions--quiet"><button class="btn btn--ghost btn--sm" data-act="back">Back</button>' +
+          '<button class="btn btn--ghost btn--sm" data-act="skip">Skip block</button></div></div>' +
       "</section>";
   }
   function renderTabata(step) {

@@ -61,6 +61,12 @@ for (const theme of ["dark", "light"]) {
     for (let i = 0; i < 6; i++) await page.clock.runFor(1000);
     await page.waitForTimeout(450);
     await check("hold timer");
+    // The pause screen, over a round.
+    await page.locator(".hold-screen [data-h='stop']").click();
+    await page.waitForTimeout(450);
+    await page.locator(".btn--pause").click();
+    await page.waitForTimeout(450);
+    await check("pause");
     expect(found, found.join("\n")).toEqual([]);
   });
 }

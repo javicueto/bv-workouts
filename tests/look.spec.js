@@ -77,6 +77,53 @@ test("a timer is its seconds, very large, over a straight bar", async ({ app, pa
   expect(await dash()).toBeGreaterThan(before + 10);
 });
 
+test("a Tabata, before it starts, is laid out as it runs: label, big number, a segment per cycle, movements, buttons at the bottom", async ({ app, page }) => {
+  await jumpTo(app, page, "1.2", 's.kind === "tabata"');
+  const tab = page.locator(".tabata");
+  await expect(tab.locator(".tabata__phase")).toHaveText("Ready");
+  await expect(tab.locator(".tabata__cycle")).toHaveText("8 cycles · 3:50 min · alternating");
+  const num = tab.locator(".timerface__num");
+  await expect(num).toHaveText("20/10");
+  expect(await num.evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Big Shoulders");
+  const n = await box(num), segs = await box(tab.locator(".tabata__cycles")), moves = await box(tab.locator(".tabata__moves")), start = await box(tab.locator("#tstart"));
+  expect(n.height).toBeGreaterThan(120);
+  await expect(tab.locator(".tabata__cycles i")).toHaveCount(8);
+  // In order, nothing on top of anything else, left edges on one line.
+  expect(segs.top).toBeGreaterThanOrEqual(n.bottom); expect(moves.top).toBeGreaterThan(segs.bottom); expect(start.top).toBeGreaterThan(moves.bottom);
+  expect(Math.abs(segs.left - moves.left)).toBeLessThanOrEqual(1);
+  // The buttons close the screen: Back and Skip block end 24px from the bottom.
+  const last = await box(tab.locator('[data-act="skip"]'));
+  expect(last.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(812 - last.bottom)).toBe(24);
+  if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/ready.png" });
+  // Start still starts it.
+  await tab.locator("#tstart").click();
+  for (let i = 0; i < 6; i++) await page.clock.runFor(1000);
+  await expect(page.locator(".tabata.is-running .timerface__num")).toHaveText(/^\d+$/);
+});
+
+test("the pause screen starts at the top with the session's time, where you stopped and how long is left", async ({ app, page }) => {
+  await jumpTo(app, page, "6.2", 's.kind === "round" && s.block === "E" && s.round === 2');
+  await page.locator(".btn--pause").click();
+  await page.waitForTimeout(500);                           // the layer has finished rising in
+  const ps = page.locator(".pause-screen");
+  await expect(ps.locator(".pause-screen__label")).toHaveText("Paused");
+  await expect(ps.locator(".pause-screen__left")).toHaveText(/\d+ min left/);
+  const label = await box(ps.locator(".pause-screen__label")), num = await box(ps.locator(".timerface__num"));
+  expect(label.top).toBeLessThan(40); expect(Math.round(label.left)).toBe(16);
+  expect(num.height).toBeGreaterThan(120);
+  // Where you stopped: the session's own bar, on part E.
+  await expect(ps.locator(".progress__letters .now")).toHaveText("E");
+  await expect(ps.locator(".pause-screen__title")).toHaveText("Workout 6.2");
+  // Resume is the one big button; the others are full tap targets; Discard stands apart.
+  const hs = await ps.locator(".pause-screen__actions .btn").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), r.bottom]; }));
+  expect(hs[0][1]).toBeGreaterThan(hs[1][1]);
+  for (const [, h] of hs) expect(h).toBeGreaterThanOrEqual(44);
+  expect(hs[3][0] - (hs[2][0] + hs[2][1])).toBeGreaterThan(hs[2][0] - (hs[1][0] + hs[1][1]));
+  expect(Math.round(812 - hs[3][2])).toBe(24);
+  if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/pause.png" });
+});
+
 test("nothing in the app has a rounded corner", async ({ app, page }) => {
   for (const hash of ["#/", "#/view/6.2", "#/history", "#/social", "#/plan"]) {
     await app.open(hash, { seed: { freeco_workouts: [finishedWorkout("6.1", weekStart(0))] } });

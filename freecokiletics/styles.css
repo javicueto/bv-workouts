@@ -610,10 +610,19 @@ div.thumb { cursor: default; }
 .rest__after svg { width: 16px; height: 16px; flex: none; }
 
 /* ------------------------------------------------------------ tabata */
-.tabata { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; }
-/* Running: Work / Rest and the cycle on one line, the seconds, a segment per
-   cycle, the movement in a wide picture, its name; Skip block at the bottom. */
-.tabata.is-running { align-items: stretch; justify-content: flex-start; text-align: left; gap: var(--item); }
+/* Left-aligned, top to bottom, ready or running: the label and the cycles on
+   one line, the number, a segment per cycle, the movements; buttons at the
+   bottom. Running, the parts sit closer (a picture and Left / Right join in). */
+.tabata { flex: 1; display: flex; flex-direction: column; gap: var(--group); }
+.tabata.is-running { gap: var(--item); }
+.tabata__block { display: grid; gap: var(--item); }
+.tabata__foot { margin-top: auto; display: grid; gap: var(--tight); }
+/* The two movements, big enough to recognise: names at reading size. */
+.tabata__moves .thumb__name { font-size: var(--fs-sm); color: var(--text); }
+.tabata__moves .thumb__name small { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--text-dim); }
+/* "20/10": a slash hangs below the digits, so this number is a little smaller
+   and keeps room under it, clear of the segments. */
+.timerface--slash .timerface__num { font-size: min(160px, 42vw, 20svh); padding-bottom: .17em; }
 .tabata__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .tabata__cycles { display: flex; gap: 2px; }
 .tabata__cycles i { flex: 1 1 0; height: 6px; background: var(--line); }
@@ -626,7 +635,6 @@ div.thumb { cursor: default; }
    it to 300px and left a gap above the ring in every Tabata rest. */
 .tabata__phase--work { color: var(--accent); }
 .tabata__phase--rest { color: var(--cool); }
-.tabata__time { font-size: clamp(80px, 30vw, 128px); font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
 .tabata__move { font-size: var(--fs-xl); font-weight: 700; }
 .tabata__cycle { color: var(--text-dim); }
 /* The last round / cycle is red (Javier, 24 Oct 2026) — the word is there too. */
@@ -1003,22 +1011,28 @@ input[type="time"].input--inline { width: 6em; }
 /* The pause screen (runner.js pause): over the session like the hold timer,
    the choices stacked — Resume first and biggest, Discard last and red. */
 .pause-screen {
-  position: fixed; inset: 0; z-index: 55;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
-  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
-  background: var(--bg); color: var(--text); text-align: center;
+  position: fixed; inset: 0; z-index: 55; overflow-y: auto;      /* a 568px phone scrolls it */
+  display: flex; flex-direction: column; gap: var(--group);
+  padding: calc(var(--safe-top) + var(--edge)) var(--edge) calc(var(--safe-bottom) + var(--group));
+  background: var(--bg); color: var(--text);
   box-shadow: 0 0 0 100vmax var(--bg); /* bleed, see .hold-screen */
 }
 .pause-screen:focus { outline: none; }
+.pause-screen__block { display: grid; gap: var(--item); }
+.pause-screen__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .pause-screen__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.pause-screen__title { font-size: var(--fs-xl); font-weight: 700; }
-.pause-screen__time { font-family: var(--font-display); font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-.pause-screen__actions { display: grid; gap: var(--space-3); width: 100%; max-width: 420px; margin-top: var(--space-5); }
-/* Sound on · Test · Mute (runner.js soundRowHTML). */
-.pause-sound { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-2); margin-top: var(--space-2); }
-.pause-sound__state { font-size: var(--fs-sm); color: var(--text-dim); margin-right: var(--space-1); }
+.pause-screen__left { color: var(--text-dim); }
+.pause-screen__title { font-size: var(--fs-xl); font-weight: 700; line-height: 1.15; }
+/* A session past the hour reads "1:02:33": seven characters. */
+.timerface.is-hours .timerface__num { font-size: min(120px, 32vw, 16svh); }
+.pause-screen__actions { display: grid; gap: var(--tight); width: 100%; margin-top: auto; }
+.pause-screen__apart { margin-top: var(--item); }                 /* the one that can't be undone */
+/* Sound on · Test · Mute (runner.js soundRowHTML): the state on the left, the
+   two controls on the right, the line about music under them. */
+.pause-sound { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tight); }
+.pause-sound__state { font-size: var(--fs-sm); color: var(--text-dim); margin-right: auto; }
 .pause-sound__state.is-stuck { color: var(--accent); font-weight: 650; }
-.pause-sound__mix { flex-basis: 100%; text-align: center; font-size: var(--fs-sm); color: var(--text-dim); }
+.pause-sound__mix { flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-dim); }
 
 .hold-screen {
   position: fixed; inset: 0; z-index: 55;
