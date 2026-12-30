@@ -1025,6 +1025,8 @@ window.Runner = (function () {
     ov.className = "hold-screen";
     ov.innerHTML =
       '<div class="hold-screen__name">' + window.App.cueHTML(it.exercise.name) + "</div>" +
+      // Every timer shows the movement it times (Javier, 30 Dec 2026).
+      (preview(it.exercise.id) ? '<img class="hold-screen__gif" src="' + preview(it.exercise.id) + '" alt="">' : "") +
       '<div class="hold-screen__side" id="hsd"></div>' +
       '<div class="rest__ring hold-screen__ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="' + R + '"/>' +
       '<circle class="arc" id="harc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
@@ -1147,22 +1149,18 @@ window.Runner = (function () {
     var R = 44, C = 2 * Math.PI * R;
     var ni = upcomingFrom(state.i + 1), next = ni === -1 ? null : state.steps[ni];
     var ai = next ? upcomingFrom(ni + 1) : -1, after = ai === -1 ? null : state.steps[ai];
-    var nextKnown = !!next && next.block === step.block;
-    var afterPictures = !!after && nextKnown && after.block !== step.block;
+    /* Up next is always in pictures (Javier, 30 Dec 2026: "on every timer a
+       thumbnail of the exercise that needs to be done"), also when it is the
+       same round again. What follows it is one line that opens its details:
+       two grids don't fit one screen. */
     function grid(s) { return '<div class="thumb-grid rest__grid">' + movesOf(s).map(function (m) { return moveThumb(m); }).join("") + "</div>"; }
-    function list(s) {
-      return '<ul class="rest__list">' + movesOf(s).map(function (m) {
-        return "<li>" + (m.reps ? "<b>" + esc(m.reps) + "</b> " : "") + window.App.cueHTML(m.name) + "</li>"; }).join("") + "</ul>";
-    }
     return '<section class="rest">' +
         '<div class="rest__ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="' + R + '"/>' +
         '<circle class="arc" id="arc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
         '<div class="rest__time" id="t" role="timer">' + restClock(step.seconds) + '</div></div>' +
         (next ? '<div class="rest__up"><div class="eyebrow">Up next · ' + esc(upTitle(next, step.block)) + "</div>" +
-          (nextKnown ? list(next) : grid(next)) + "</div>" : "") +
-        (afterPictures
-          ? '<div class="rest__up"><div class="eyebrow">After that · ' + esc(upTitle(after, step.block)) + "</div>" + grid(after) + "</div>"
-          : after
+          grid(next) + "</div>" : "") +
+        (after
           ? '<button class="rest__after" type="button" data-after="' + ai + '" aria-haspopup="dialog">' +
               '<span class="rest__after-text"><span class="rest__after-label">After that · ' + esc(upTitle(after, step.block)) + "</span>" +
               '<span class="rest__after-names">' + movesOf(after).map(function (m) { return window.App.cueHTML(m.name); }).join(" + ") + "</span></span>" +
@@ -1226,14 +1224,10 @@ window.Runner = (function () {
       // Never a bare "rest" class: that is the rest screen's layout. Written
       // out whole so scripts/check_css.py can see both used.
       ph.className = phase === "work" ? "tabata__phase tabata__phase--work" : "tabata__phase tabata__phase--rest";
-      if (phase === "work") {
-        var img = preview(m.id);
-        gif.innerHTML = img ? '<img src="' + img + '" alt="">' : ""; gif.hidden = !img;
-        mv.textContent = window.App.cueText(m.name || "");
-      } else {
-        gif.hidden = true; gif.innerHTML = "";
-        mv.textContent = "Next: " + window.App.cueText(next.name || "");
-      }
+      // Work shows the movement being done; a rest shows the one coming up.
+      var shown = phase === "work" ? m : next, img = preview(shown.id);
+      gif.innerHTML = img ? '<img src="' + img + '" alt="">' : ""; gif.hidden = !img;
+      mv.textContent = (phase === "work" ? "" : "Next: ") + window.App.cueText(shown.name || "");
       /* One side per interval (data/one_side.json, Javier 15 Sep 2026): Left
          on the left, Right on the right, the side to do filled. A movement's
          1st, 3rd… interval is left, its 2nd, 4th… right. In a rest it shows
@@ -1471,7 +1465,9 @@ window.Runner = (function () {
         (p.kind === "work" && step.zone ? '<span class="iv-phase__zone">' + esc(step.zone) + "</span>" : "");
       if (p.kind === "rest") {
         // The rest after an AMRAP set is where its score is typed.
-        body.innerHTML = p.after && step.score ? scoreFields(step, p.after) : "";
+        // …and it shows the movements coming up, like every rest.
+        body.innerHTML = (p.after && step.score ? scoreFields(step, p.after) : "") +
+          (next && next.moves && next.moves.length ? '<div class="iv-group"><div class="eyebrow">Up next</div>' + tileGrid(next.moves) + "</div>" : "");
         bindScore(step, body);
       } else if (p.moves.length === 1) {
         var m = p.moves[0], img = preview(m.id), reps = window.App.repsLabel(m);

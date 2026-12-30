@@ -144,3 +144,43 @@ test("a cardio part shows halfway, 10 sec left and 3 · 2 · 1", async ({ app, p
   await page.clock.fastForward(5000);
   expectCues(await watch(page, 244), 240);
 });
+
+// Every timer shows the movement it is about (Javier, 30 Dec 2026).
+const shown = (page, sel) => page.evaluate((s) => {
+  const img = document.querySelector(s);
+  if (!img) return false;
+  const r = img.getBoundingClientRect();
+  return r.width > 40 && r.height > 40 && getComputedStyle(img).display !== "none" && /previews\//.test(img.getAttribute("src"));
+}, sel);
+
+test("a rest shows the next round in pictures, also when it is the same round again", async ({ app, page }) => {
+  await jumpTo(app, page, "6.1", 's.kind === "rest" && s.seconds >= 30');
+  await page.locator("#t").waitFor();
+  expect(await shown(page, ".rest__up .thumb img")).toBe(true);
+});
+
+test("a Tabata's rest shows the movement coming up", async ({ app, page }) => {
+  await jumpTo(app, page, "1.2", 's.kind === "tabata"');
+  await page.getByRole("button", { name: /start tabata/i }).click();
+  await page.clock.fastForward(5000);
+  for (let i = 0; i < 23; i++) await page.clock.runFor(1000);
+  await expect(page.locator("body")).toHaveClass(/is-resting/);
+  expect(await shown(page, "#gif img")).toBe(true);
+  await expect(page.locator("#mv")).toContainText("Next:");
+});
+
+test("a rest inside a cardio part shows the movements coming up", async ({ app, page }) => {
+  await jumpTo(app, page, "cardio-puyol", 's.kind === "intervals" && s.format === "amrap"');
+  await page.locator("#ivstart").click();
+  await page.clock.fastForward(5000);
+  for (let i = 0; i < 242; i++) await page.clock.runFor(1000);
+  await expect(page.locator("body")).toHaveClass(/is-resting/);
+  expect(await shown(page, "#ivb .thumb img")).toBe(true);
+});
+
+test("the hold timer shows the movement being held", async ({ app, page }) => {
+  await jumpTo(app, page, "6.2", 's.kind === "round" && s.items.some((it) => it.target.timed)');
+  await page.locator(".btn--hold").first().click();
+  await page.locator(".hold-screen").waitFor();
+  expect(await shown(page, ".hold-screen__gif")).toBe(true);
+});
