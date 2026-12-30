@@ -15,32 +15,60 @@ window.UI = (function () {
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+  /* What a change of screen must close (app.js calls dismissAll on every
+     route): a dialog or a full-screen layer left open over the NEXT screen
+     kept working on the old one — "Delete this workout?" over History, the
+     pause screen over Home. Each registers how to close itself. */
+  var layers = [];
+  function onLeave(fn) {
+    layers.push(fn);
+    return function () { var i = layers.indexOf(fn); if (i > -1) layers.splice(i, 1); };
+  }
+  function dismissAll() { layers.splice(0).forEach(function (fn) { try { fn(); } catch (e) {} }); }
+  // When the last tap happened, on the clock every event carries (for the double-tap guard below).
+  var lastTap = -1e9;
+  document.addEventListener("click", function (e) { if (e.detail > 0) lastTap = e.timeStamp; }, true);
+
+  /* Resolves true (the action), false (the other button) or null (dismissed:
+     a tap outside, Escape, or the screen changed). Callers that offer a real
+     second choice — "Resume the other session" — tell false from null. */
   function confirm(o) {
     o = o || {};
     return new Promise(function (resolve) {
+      var yes = o.confirm || "OK", no = o.cancel || "Cancel";
+      // Long labels stack: a button's words never wrap and never run off the sheet.
+      var stack = yes.length > 12 || no.length > 12;
       var back = document.createElement("div");
       back.className = "sheet-back";
       back.innerHTML =
         '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
           '<h2 id="sheet-t">' + esc(o.title || "Are you sure?") + "</h2>" +
           (o.body ? '<p class="dim">' + esc(o.body) + "</p>" : "") +
-          '<div class="sheet__actions">' +
-            '<button class="btn btn--ghost" data-v="0">' + esc(o.cancel || "Cancel") + "</button>" +
-            '<button class="btn ' + (o.danger ? "btn--danger" : "btn--primary") + '" data-v="1">' + esc(o.confirm || "OK") + "</button>" +
+          '<div class="sheet__actions' + (stack ? " sheet__actions--stack" : "") + '">' +
+            '<button class="btn btn--ghost" data-v="0">' + esc(no) + "</button>" +
+            '<button class="btn ' + (o.danger ? "btn--danger" : "btn--primary") + '" data-v="1">' + esc(yes) + "</button>" +
           "</div>" +
         "</div>";
-      var prevFocus = document.activeElement;
+      var prevFocus = document.activeElement, closed = false, openedBy = lastTap;      // the tap that asked for this dialog
+      var off = onLeave(function () { close(null); });
       function close(v) {
+        if (closed) return;
+        closed = true; off();
         back.classList.remove("in");
         document.removeEventListener("keydown", onKey, true);
-        setTimeout(function () { back.remove(); if (prevFocus && prevFocus.focus) prevFocus.focus(); }, 180);
+        setTimeout(function () { back.remove(); if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus(); }, 180);
         resolve(v);
       }
-      function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(false); } }
+      function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(null); } }
       back.addEventListener("click", function (e) {
+        /* The second tap of a double tap lands where the dialog has just
+           opened — on "Discard", under the thumb that asked for it. A tap
+           within 400 ms of the one that opened it is not an answer.
+           (Keyboard and scripted clicks carry no tap and are let through.) */
+        if (e.detail > 0 && e.timeStamp - openedBy < 400) return;
         var b = e.target.closest("[data-v]");
         if (b) close(b.getAttribute("data-v") === "1");
-        else if (e.target === back) close(false);          // tap outside = cancel
+        else if (e.target === back) close(null);           // tap outside = neither
       });
       document.addEventListener("keydown", onKey, true);
       document.body.appendChild(back);
@@ -84,7 +112,10 @@ window.UI = (function () {
      focus back to whatever opened it when it goes. The hold timer and the
      preview zoom both use it, so they cannot drift apart. `close` is the
      caller's own teardown; call the returned function from it. */
-  function overlay(el, label, close) {
+  /* `leave`, when given, is how the layer goes away if the screen changes
+     under it (see dismissAll); layers that belong to the NEW screen (the
+     celebration over Home) give none. */
+  function overlay(el, label, close, leave) {
     el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
     if (label) el.setAttribute("aria-label", label);
     if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
@@ -98,7 +129,9 @@ window.UI = (function () {
        screen reader reads it, Tab reaches its buttons and Escape closes it.
        focusVisible:false keeps the ring off where the browser supports it. */
     el.focus({ preventScroll: true, focusVisible: false });
+    var off = leave ? onLeave(leave) : null;
     return function release() {
+      if (off) off();
       document.removeEventListener("keydown", onKey, true);
       if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true, focusVisible: false });
     };
@@ -211,7 +244,7 @@ window.UI = (function () {
     var release, closing = false;
     function close() { if (closing) return; closing = true; release(); leave(ov, function () { ov.remove(); }); }
     ov.addEventListener("click", function (e) { if (!e.target.closest(".zoom__yt")) close(); });
-    release = overlay(ov, name || "Preview", close);
+    release = overlay(ov, name || "Preview", close, close);
     enter(ov, "rise");
   }
 
@@ -356,6 +389,6 @@ window.UI = (function () {
     return { go: leave };
   }
 
-  return { esc: esc, confirm: confirm, info: info, toast: toast, announce: announce, overlay: overlay, zoomImage: zoomImage, enter: enter, leave: leave, bump: bump,
+  return { esc: esc, confirm: confirm, dismissAll: dismissAll, info: info, toast: toast, announce: announce, overlay: overlay, zoomImage: zoomImage, enter: enter, leave: leave, bump: bump,
            swipePages: swipePages, timerCue: timerCue, timerBar: timerBar, TIMER_LEN: TIMER_LEN };
 })();

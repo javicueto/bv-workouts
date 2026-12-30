@@ -735,14 +735,14 @@ window.PROGRAMME = {
   },
   "11479463": {
    "id": "11479463",
-   "name": "Lateral run back and fourth",
+   "name": "Lateral run back and forth",
    "youtube_id": "Co7KYZl806I",
    "has_preview": true,
    "preview_v": "f5d1c30d"
   },
   "11479471": {
    "id": "11479471",
-   "name": "Run back and fourth",
+   "name": "Run back and forth",
    "youtube_id": "JjdtrtD5e0g",
    "has_preview": true,
    "preview_v": "715c382f"
@@ -1066,7 +1066,7 @@ window.PROGRAMME = {
   },
   "14509496": {
    "id": "14509496",
-   "name": "Obstacle lateral run back and fourth",
+   "name": "Obstacle lateral run back and forth",
    "youtube_id": "MXNrEcShm0w",
    "has_preview": true,
    "preview_v": "32d192ca"
@@ -1224,7 +1224,7 @@ window.PROGRAMME = {
   },
   "17646973": {
    "id": "17646973",
-   "name": "Obstacle run back and fourth",
+   "name": "Obstacle run back and forth",
    "youtube_id": "3YVhzgDzA4g",
    "has_preview": true,
    "preview_v": "efcbd09c"
@@ -1467,14 +1467,14 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "11479471",
-       "name": "Run back and fourth"
+       "name": "Run back and forth"
       },
       {
        "id": "11326944",
        "name": "Plank"
       }
      ],
-     "raw": "Run back and fourth\nPlank"
+     "raw": "Run back and forth\nPlank"
     }
    ]
   },
@@ -1634,7 +1634,7 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "11479463",
-       "name": "Lateral run back and fourth"
+       "name": "Lateral run back and forth"
       },
       {
        "id": "11326993",
@@ -1642,7 +1642,7 @@ window.PROGRAMME = {
        "per_side": true
       }
      ],
-     "raw": "Lateral run back and fourth\nSide plank"
+     "raw": "Lateral run back and forth\nSide plank"
     }
    ]
   },
@@ -1849,14 +1849,14 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "11479471",
-       "name": "Run back and fourth"
+       "name": "Run back and forth"
       },
       {
        "id": "11326944",
        "name": "Plank"
       }
      ],
-     "raw": "Run back and fourth\nPlank"
+     "raw": "Run back and forth\nPlank"
     }
    ]
   },
@@ -2064,7 +2064,7 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "11479463",
-       "name": "Lateral run back and fourth"
+       "name": "Lateral run back and forth"
       },
       {
        "id": "11326993",
@@ -2072,7 +2072,7 @@ window.PROGRAMME = {
        "per_side": true
       }
      ],
-     "raw": "Lateral run back and fourth\nSide plank"
+     "raw": "Lateral run back and forth\nSide plank"
     }
    ]
   },
@@ -2693,7 +2693,7 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "17646973",
-       "name": "Obstacle run back and fourth"
+       "name": "Obstacle run back and forth"
       },
       {
        "id": "16117250",
@@ -2701,7 +2701,7 @@ window.PROGRAMME = {
        "no_weight": true
       }
      ],
-     "raw": "Obstacle run back and fourth\nPlank shoulder tap"
+     "raw": "Obstacle run back and forth\nPlank shoulder tap"
     }
    ]
   },
@@ -2907,7 +2907,7 @@ window.PROGRAMME = {
      "exercises": [
       {
        "id": "14509496",
-       "name": "Obstacle lateral run back and fourth"
+       "name": "Obstacle lateral run back and forth"
       },
       {
        "id": "11326763",
@@ -2915,7 +2915,7 @@ window.PROGRAMME = {
        "per_side": true
       }
      ],
-     "raw": "Obstacle lateral run back and fourth\nSide plank raises"
+     "raw": "Obstacle lateral run back and forth\nSide plank raises"
     }
    ]
   },
@@ -3223,7 +3223,7 @@ window.PROGRAMME = {
     },
     {
      "letter": "B",
-     "name": "Core stabiliy",
+     "name": "Core stability",
      "kind": "rounds",
      "rounds": 3,
      "rounds_note": null,
@@ -4085,7 +4085,7 @@ window.PROGRAMME = {
     },
     {
      "letter": "B",
-     "name": "Core stabiliy",
+     "name": "Core stability",
      "kind": "rounds",
      "rounds": 3,
      "rounds_note": null,
@@ -6313,7 +6313,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6340,7 +6340,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6367,7 +6367,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6394,7 +6394,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6421,7 +6421,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6448,7 +6448,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6475,7 +6475,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6502,7 +6502,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6529,7 +6529,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6556,7 +6556,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6583,7 +6583,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6610,7 +6610,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6637,7 +6637,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6664,7 +6664,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6691,7 +6691,7 @@ window.PROGRAMME = {
        "moves": [
         {
          "id": "11479463",
-         "name": "Lateral run back and fourth",
+         "name": "Lateral run back and forth",
          "seconds": 30,
          "no_weight": true
         }
@@ -6706,7 +6706,7 @@ window.PROGRAMME = {
       },
       {
        "id": "11479463",
-       "name": "Lateral run back and fourth",
+       "name": "Lateral run back and forth",
        "seconds": 30,
        "no_weight": true
       }

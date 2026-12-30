@@ -46,6 +46,7 @@ test("a finished workout opens with its record, and can be deleted", async ({ ap
   await expect(page.locator("h1")).toHaveText("Workout 6.1");
   await expect(page.locator(".record__label")).toContainText("Done ✓");
   await page.getByRole("button", { name: "Delete this workout" }).click();
+  await page.waitForTimeout(450);        // a dialog ignores a tap within 400 ms of the one that opened it (double taps)
   await page.locator(".sheet").getByRole("button").last().click();           // confirm
   await app.synced();
   expect((await app.db()).freeco_workouts).toHaveLength(0);

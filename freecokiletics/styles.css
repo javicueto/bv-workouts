@@ -221,8 +221,6 @@ a.card--tap { color: inherit; text-decoration: none; }
 /* A read that failed: the message and a Retry, never a screen stuck on
    "Loading…". `.notice` is the quiet inline form for a screen that still
    works without the missing data (Home without "done" marks). */
-.load-error { text-align: center; }
-.load-error .btn { justify-self: center; }
 .notice {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3);
@@ -322,9 +320,13 @@ a.card--tap { color: inherit; text-decoration: none; }
    height (flex), so the pictures of one round are the same size; on a phone
    too short for that they keep 96px each and the screen scrolls.
    Re-run tests/sizes.spec.js after touching any number here. */
-.ex-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--item); }
-.ex-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-raised); border: 1px solid var(--line); }
-.ex-card__pic { position: relative; flex: 1 1 96px; min-height: 96px; background: var(--media-bg); }
+/* Cards GROW to share spare height but never shrink below what they hold
+   (flex: 1 0 auto, no min-height: 0): when a round does not fit — a short
+   phone, or a weight row opened on a three-card round — the screen scrolls.
+   Shrinking put one card's text over the next card and over Back / Done. */
+.ex-list { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--item); }
+.ex-card { flex: 1 0 auto; display: flex; flex-direction: column; background: var(--bg-raised); border: 1px solid var(--line); }
+.ex-card__pic { position: relative; flex: 1 1 72px; min-height: 72px; background: var(--media-bg); }
 .ex-card__thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; overflow: hidden; background: none; cursor: zoom-in; }
 .ex-card__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* A finger resting on a GIF must not open the iPhone's image preview or
@@ -609,38 +611,47 @@ div.thumb { cursor: default; }
 .rest__after-names { font-size: var(--fs-sm); line-height: 1.3; }
 .rest__after svg { width: 16px; height: 16px; flex: none; }
 
+/* ------------------------------------------------- staged screens */
+/* Every screen with a big number is built from the same three pieces (Javier,
+   30 Dec 2026): `.stage` holds the top of it, `.stageline` is its first line
+   (what is happening, in the accent, and one fact on the right), `.stagefoot`
+   keeps the buttons at the bottom. Ready, running, paused, held, finished,
+   celebrated, a ride: one look. Never write another top line. */
+.stage { display: grid; gap: var(--item); }
+.stageline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
+.stageline__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.stageline__label.is-rest { color: var(--cool); }
+.stageline__side { min-width: 0; min-height: 1.2em; color: var(--text-dim); text-align: right; }
+.stagefoot { margin-top: auto; display: grid; gap: var(--tight); }
+/* Back beside a long "Skip …": Back takes what it needs, Skip the rest. */
+.actions--lead { grid-template-columns: auto minmax(0, 1fr); }
+
+/* The end of a session or a ride (runner.js doneBody, spin.js done). */
+.finish { flex: 1; display: flex; flex-direction: column; gap: var(--group); }
+.finish__title { margin: var(--tight) 0 0; }                 /* the big number has no bar under it here */
+
 /* ------------------------------------------------------------ tabata */
 /* Left-aligned, top to bottom, ready or running: the label and the cycles on
    one line, the number, a segment per cycle, the movements; buttons at the
    bottom. Running, the parts sit closer (a picture and Left / Right join in). */
 .tabata { flex: 1; display: flex; flex-direction: column; gap: var(--group); }
 .tabata.is-running { gap: var(--item); }
-.tabata__block { display: grid; gap: var(--item); }
-.tabata__foot { margin-top: auto; display: grid; gap: var(--tight); }
 /* The two movements, big enough to recognise: names at reading size. */
 .tabata__moves .thumb__name { font-size: var(--fs-sm); color: var(--text); }
 .tabata__moves .thumb__name small { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--text-dim); }
 /* "20/10": a slash hangs below the digits, so this number is a little smaller
    and keeps room under it, clear of the segments. */
 .timerface--slash .timerface__num { font-size: min(160px, 42vw, 20svh); padding-bottom: .17em; }
-.tabata__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .tabata__cycles { display: flex; gap: 2px; }
 .tabata__cycles i { flex: 1 1 0; height: 6px; background: var(--line); }
 .tabata__cycles i.done { background: var(--text); }
 .tabata__cycles i.now { background: var(--accent); }
 .tabata.is-running > .btn { margin-top: auto; }
-.tabata__phase { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-/* --work / --rest, not .work / .rest: a bare "rest" class is the rest
-   screen's (a full-height flex column), and on the phase label it stretched
-   it to 300px and left a gap above the ring in every Tabata rest. */
-.tabata__phase--work { color: var(--accent); }
-.tabata__phase--rest { color: var(--cool); }
 .tabata__move { font-size: var(--fs-xl); font-weight: 700; }
-.tabata__cycle { color: var(--text-dim); }
 /* The last round / cycle is red (Javier, 24 Oct 2026) — the word is there too. */
-.is-last, .tabata__cycle.is-last { color: var(--danger-text); font-weight: 700; }
+.is-last, .stageline__side.is-last { color: var(--danger-text); font-weight: 700; }
 .screen--last .ex-card { border-color: var(--danger); }
-body.is-resting .runner .tabata__cycle.is-last { color: var(--rest-ink); }
+body.is-resting .runner .stageline__side.is-last { color: var(--rest-ink); }
 .timerface--tabata .timerface__num { font-size: min(200px, 53vw, 23svh); }
 /* Left / Right for a movement done one side per interval (runner.js
    renderTabata, 15 Sep 2026): an arrow and a word at each edge of the
@@ -677,7 +688,7 @@ body.is-resting { background: var(--rest); color: var(--rest-ink); color-scheme:
    "after that" details, Leave this session?) sits outside it and keeps its
    own colours. Unscoped, it took white text and a white button, unreadable
    on the light theme's sheet. */
-body.is-resting .runner :is(.dim, .faint, .head-sub, .tabata__cycle, .thumb__name, .rest__after-label) { color: var(--rest-ink-dim); }
+body.is-resting .runner :is(.dim, .faint, .head-sub, .stageline__side, .thumb__name, .rest__after-label) { color: var(--rest-ink-dim); }
 body.is-resting .runner :is(.eyebrow, .thumb__name b) { color: var(--rest-ink); }
 body.is-resting .runner .rest__after { border-color: var(--rest-line-strong); }
 body.is-resting .runner .progress i { background: var(--rest-line); }
@@ -694,7 +705,7 @@ body.is-resting .runner :is(.btn--ghost, .btn--quiet) { border-color: var(--rest
 body.is-resting .runner .btn--ghost { color: var(--rest-ink); }
 body.is-resting .runner .btn--primary { background: var(--rest-ink); color: var(--rest); border-color: var(--rest-ink); }  /* blue+white is 5.96:1 — fine */
 body.is-resting .runner .btn--quiet { color: var(--rest-ink-dim); }
-body.is-resting .runner .tabata__phase--rest { color: var(--rest-ink); }
+body.is-resting .runner .stageline__label.is-rest { color: var(--rest-ink); }
 body.is-resting .runner .tabata__side { color: var(--rest-ink-dim); }
 body.is-resting .runner .tabata__side.is-on { color: var(--rest-ink); }
 body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { outline-color: var(--rest-ink); }
@@ -854,7 +865,9 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
   transform: translateY(var(--move-layer)); transition: transform var(--dur-enter) var(--ease-enter);
 }
 .sheet-back.in .sheet { transform: none; }
-.sheet__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-2); }
+.sheet__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--tight); margin-top: var(--space-2); }
+/* Long labels ("Discard and start", "Resume Workout 6.2"): one under the other. */
+.sheet__actions--stack { grid-template-columns: minmax(0, 1fr); }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + var(--space-6)); z-index: 70;
@@ -887,6 +900,9 @@ input[type="date"].input, input[type="time"].input {
 .week-nav__btn { display: grid; justify-items: center; gap: var(--space-1); color: var(--text); text-decoration: none; }
 .week-nav__btn:active .week-nav__icon { transform: scale(.97); background: var(--bg-sunken); }
 .week-nav__word { font-size: var(--fs-xs); color: var(--text-dim); }
+/* The arrows sit on the screen's own margins, not 10px inside them. */
+.week-nav > .week-nav__btn:first-child { justify-items: start; }
+.week-nav > .week-nav__btn:last-child { justify-items: end; }
 /* The week moves like a page (UI.swipePages; Javier, 14 Sep 2026: "the whole
    page moving at the edge and disappearing"). Vertical scrolling stays the
    browser's; the drag follows the finger and fades; past the threshold the
@@ -1018,11 +1034,13 @@ input[type="time"].input--inline { width: 6em; }
   box-shadow: 0 0 0 100vmax var(--bg); /* bleed, see .hold-screen */
 }
 .pause-screen:focus { outline: none; }
-.pause-screen__block { display: grid; gap: var(--item); }
-.pause-screen__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
-.pause-screen__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.pause-screen__left { color: var(--text-dim); }
-.pause-screen__title { font-size: var(--fs-xl); font-weight: 700; line-height: 1.15; }
+.pause-screen__title { font-size: var(--fs-xl); line-height: 1.05; }
+/* A workout's name is in the display face wherever it is named (it was plain
+   sans here, on Social's posts and on Home's Extra and Still open lines). */
+.pause-screen__title, .post__title, .extras__what b, .backlog__list b {
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; text-transform: uppercase;
+}
+.extras__what b, .backlog__list b { font-size: var(--fs-lg); line-height: 1.1; }
 /* A session past the hour reads "1:02:33": seven characters. */
 .timerface.is-hours .timerface__num { font-size: min(120px, 32vw, 16svh); }
 .pause-screen__actions { display: grid; gap: var(--tight); width: 100%; margin-top: auto; }
@@ -1047,16 +1065,14 @@ input[type="time"].input--inline { width: 6em; }
      Same line on .countin, .zoom and .sheet-back. */
   box-shadow: 0 0 0 100vmax var(--bg);
 }
-.hold-screen__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .hold-screen__name { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.01em; }
-.hold-screen__side { color: var(--text-dim); min-height: 1.2em; }
 /* The movement being held: a wide picture that gives way on a short phone. */
 .hold-screen__gif { width: 100%; aspect-ratio: 16 / 9; max-height: 28svh; object-fit: cover; background: var(--media-bg); }
 .hold-screen .timerface .arc { stroke: var(--accent); }
 .hold-screen.is-done .timerface .arc { stroke: var(--good); }
-.hold-screen__phase { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
-.hold-screen.is-holding .hold-screen__phase { color: var(--accent); }
-.hold-screen.is-done .hold-screen__phase { color: var(--good); }
+.hold-screen .stageline__label { color: var(--text-dim); }              /* getting ready */
+.hold-screen.is-holding .stageline__label { color: var(--accent); }
+.hold-screen.is-done .stageline__label { color: var(--good); }
 .hold-screen__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tight); width: 100%; margin-top: auto; }
 .hold-screen__actions > :only-child { grid-column: 1 / -1; }
 
@@ -1089,7 +1105,11 @@ input[type="time"].input--inline { width: 6em; }
 .league__card { display: grid; gap: var(--space-2); }
 .league__card--me { border-color: var(--accent-line); }
 .league__top { display: flex; align-items: center; gap: var(--space-3); }
-.league__name { font-weight: 650; }
+.league__top > * { min-width: 0; }
+.league__name { font-weight: 650; overflow-wrap: anywhere; }   /* a 30-letter name wraps, never pushes the card wide */
+.field__hint { margin: var(--hair) 0 0; font-size: var(--fs-sm); }
+.name-form__cancel { justify-self: start; }
+.iconbtn:disabled { opacity: .35; cursor: default; }
 .league__level { margin-top: 2px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-dim); }
 .league__status { display: flex; align-items: flex-start; gap: var(--space-2); font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; line-height: 1.05; color: var(--accent); }
 /* The level's icon (points.js LADDER), level with the FIRST line: a long name
@@ -1161,20 +1181,18 @@ input[type="time"].input--inline { width: 6em; }
    the same; the bar fills from where it was (transition on its width). */
 .celebrate {
   position: fixed; inset: 0; z-index: 55; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; align-items: center; justify-content: center;
-  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
+  display: flex; flex-direction: column; gap: var(--group);
+  padding: calc(var(--safe-top) + var(--edge)) var(--edge) calc(var(--safe-bottom) + var(--group));
   background: var(--bg); color: var(--text);
   box-shadow: 0 0 0 100vmax var(--bg); /* bleed, see .hold-screen */
 }
 .celebrate:focus { outline: none; }
-.celebrate__inner { width: 100%; max-width: 420px; display: grid; gap: var(--space-3); text-align: center; }
 .celebrate__title { font-family: var(--font-display); font-size: var(--fs-3xl); font-weight: 800; line-height: 1; text-transform: uppercase; }
-.celebrate__meta { margin: 0; }
-.celebrate__body { display: grid; gap: var(--space-4); margin: var(--space-3) 0; }
-.celebrate__pts { display: grid; justify-items: center; line-height: 1; }
-.celebrate__pts span { font-family: var(--font-display); font-size: 72px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
-.celebrate__pts small { font-size: var(--fs-sm); color: var(--text-dim); }
-.celebrate__parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); text-align: left; font-size: var(--fs-md); }
+.celebrate__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--item); }
+.celebrate__body > p { margin: 0; }
+.celebrate__pts .timerface__num { color: var(--accent); }
+.celebrate__pts small { font-size: var(--fs-md); color: var(--text-dim); }
+.celebrate__parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--hair); font-size: var(--fs-md); }
 .celebrate__parts li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line-soft); }
 .celebrate__parts li span { min-width: 0; }
 .celebrate__parts b { color: var(--accent); white-space: nowrap; }
@@ -1292,10 +1310,6 @@ input[type="time"].input--inline { width: 6em; }
 .intervals.is-running { gap: var(--item); }
 .iv-zone { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); }
 .iv-group { display: grid; gap: var(--space-2); }
-.iv-phase { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
-.iv-phase__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.iv-phase__label.is-rest { color: var(--rest-ink); }
-.iv-phase__zone { font-size: var(--fs-sm); color: var(--text-dim); }
 /* A cardio part shares its screen with pictures, a score box and up to two
    rows of buttons: its number is the smallest of the heroes. */
 .timerface--part .timerface__num { font-size: min(150px, 40vw, 18svh); }
@@ -1311,6 +1325,8 @@ input[type="time"].input--inline { width: 6em; }
 .iv-next { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); min-height: 1.4em; }
 .iv-acts { width: 100%; display: grid; gap: var(--space-3); margin-top: auto; }
 .iv-acts .actions { margin-top: 0; }
+.iv-rounds { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--tight); align-items: stretch; }
+.iv-rounds__less { height: auto; min-height: var(--tap); width: 60px; }
 .iv-count { min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--accent); }
 
 /* A score, typed in the rest after a set or on the end screen. */
@@ -1367,6 +1383,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .ride-list li { display: flex; align-items: baseline; gap: var(--space-3); font-size: var(--fs-md); }
 .ride-list__t { width: 3.2em; flex: none; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .ride-list__sub { display: block; font-size: var(--fs-sm); color: var(--text-dim); }
+.ride-start { flex: 1; display: flex; flex-direction: column; gap: var(--edge); }
 .ride-modes { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .ride-modes legend { margin-bottom: var(--space-2); }
 .ride-mode {
@@ -1382,24 +1399,25 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 /* The player: what to do now, big; the number over the bar is the time left in this part. */
 .ride { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); }
 .ride__title { text-align: center; }
-.ride__now { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+.ride__now { display: grid; gap: var(--item); }
 .ride__pos { font-family: var(--font-display); font-size: clamp(48px, 16vw, 72px); font-weight: 800; line-height: 1; text-transform: uppercase; }
 .ride.is-standing .ride__pos { color: var(--accent); }
-.ride__terrain { font-size: var(--fs-xl); font-weight: 700; }
-.ride__nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
-.ride__num { display: grid; justify-items: center; padding: var(--space-3); border: 1px solid var(--line); }
+.ride__nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tight); width: 100%; }
+.ride__num { display: grid; justify-items: start; align-content: start; gap: var(--hair); padding: var(--item) var(--edge); border: 1px solid var(--line); }
 .ride__num b { font-family: var(--font-display); font-size: clamp(40px, 13vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; }
 .ride__num small { font-size: var(--fs-sm); color: var(--text-dim); }
 .ride__k { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-dim); }
-.ride__zone { font-size: var(--fs-sm); font-weight: 700; color: var(--cool); }
-.timerface--ride { gap: var(--tight); text-align: center; }
+.ride__zone { font-weight: 700; color: var(--cool); }
+.timerface--ride { gap: var(--tight); }
 .timerface--ride .timerface__num, .timerface--ride.is-clock .timerface__num, .timerface--ride.is-long .timerface__num { font-size: clamp(48px, 16vw, 72px); line-height: .9; min-height: .9em; margin-left: 0; }
-.ride__next { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-dim); min-height: 2.6em; }
-.ride__note { margin: 0; text-align: center; font-size: var(--fs-xs); }
+.ride__next { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); min-height: 2.6em; }
+.ride__note { margin: 0; font-size: var(--fs-xs); }
 
 /* Sound check (views/soundcheck.js): one button per step, the log under them. */
-.scheck__steps { display: grid; gap: var(--space-2); }
-.scheck__step { justify-content: flex-start; }
+.scheck__steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tight); }
+/* The one place a button's words may wrap: these are sentences, and cut short they say nothing. */
+.scheck__step { justify-content: flex-start; min-width: 0; padding-block: var(--tight); white-space: normal; text-align: left; line-height: 1.2; }
+.scheck__mark .btn { white-space: normal; line-height: 1.2; padding-block: var(--tight); }   /* sentences, as the steps */
 .scheck__mark { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); }
 .scheck__log { min-height: 120px; max-height: 40svh; overflow: auto; padding: var(--space-3); margin: 0;
   background: var(--bg-sunken); border: 1px solid var(--line); 

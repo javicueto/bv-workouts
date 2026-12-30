@@ -114,6 +114,11 @@ window.Runner = (function () {
      resumed one. Off by default, so anything else that mounts the runner
      (the layout sweep) gets the screens straight away. */
   function mount(el, exit, opts) {
+    /* Mounted over a session that was never unmounted (the address changed by
+       hand or by the browser's Back, then Resume): its rest was still counting
+       and moved the NEW mount on a step — a round skipped, unlogged. */
+    stopClock(); stopCountIn(); stopRoundIntro();
+    if (countdown) { countdown.stop(); countdown = null; }
     container = el; onExit = exit; Sound.want(true); Sound.unlock(); WakeLock.on();
     // Back from "Go home, resume later": the time away was a pause.
     if (state.pausedAt) { state.pausedMs = (state.pausedMs || 0) + Date.now() - state.pausedAt; delete state.pausedAt; save(); }
@@ -145,6 +150,16 @@ window.Runner = (function () {
   // Sign-out: drop the saved session from this phone WITHOUT touching the
   // server — whatever it logged may already be uploaded and stays in History.
   function forget() { if (state) unmount(); clear(); }
+  /* Where a session is, in the words its own screens use: "Warm-up",
+     "Block C · round 2 of 3", "Block F · Tabata", "WOD". For the In progress
+     card and the "… is in progress" question (they said "step 9 of 32"). */
+  function place(st) {
+    var s = st && st.steps[st.i]; if (!s) return "";
+    if (s.kind === "warmup") return "Warm-up";
+    if (s.kind === "done") return "All parts done";
+    var name = st.kind === "cardio" ? s.blockName || "Block " + s.block : "Block " + s.block;
+    return name + (s.kind === "tabata" ? " · Tabata" : s.kind === "rest" ? " · rest" : s.kind === "round" && s.rounds > 1 ? " · round " + s.round + " of " + s.rounds : "");
+  }
 
   /* Rest is a different mode, so it looks like one: the whole screen turns
      blue, including the phone's status bar. Toggled by the rest timer and by
@@ -248,8 +263,8 @@ window.Runner = (function () {
   }
   function paintClock() {
     if (!state || !container) return;
-    var el = container.querySelector("[data-clock]");
-    if (el) el.textContent = clockText();
+    var now = clockText();
+    container.querySelectorAll("[data-clock]").forEach(function (el) { if (el.textContent !== now) el.textContent = now; });
     // The time left counts down with the clock, also through a long timed part.
     var lf = container.querySelector("[data-left]");
     if (lf) { var txt = leftText(); if (lf.textContent !== txt) lf.textContent = txt; }
@@ -601,7 +616,8 @@ window.Runner = (function () {
 
   function exerciseCard(it, ix) {
     var e = it.exercise, id = e.id, img = preview(id);
-    var prev = state.logs[it.setId] || null;
+    // Logged, or typed and not yet confirmed with Done (kept across leaving and coming back).
+    var prev = state.logs[it.setId] || (state.draft && state.draft[it.setId]) || null;
     // Prefill, in order: this round as logged; the round before, today; the
     // same round last time (pyramids climb each round); whatever was lifted
     // last for this exercise.
@@ -637,7 +653,7 @@ window.Runner = (function () {
     var wLabel = logged ? chip(prev.weight, "logged")
       : today != null ? chip(today, "round")
       : (w !== "" && w != null ? chip(w, "last") : "");
-    var carried = logged ? null : (today != null ? "last round" : "last time");
+    var carried = logged ? null : (today != null ? "previous round" : "last time");
     /* Picture first (Javier, 30 Dec 2026): the preview fills the top of the
        card; under it one bar — the reps as big as the bar allows, then what the
        movement is and the weight, then the two tools. A timed hold's Start
@@ -714,7 +730,8 @@ window.Runner = (function () {
      weight in the app does (Javier, 13 Sep 2026). Wrapped with the number so it
      stays on the number's line above "Last time". */
   function chip(v, kind) {
-    var words = { last: "last time", round: "last round" }[kind];
+    // "previous round", not "last round": on a block's final round "Last round" is the red heading.
+    var words = { last: "last time", round: "previous round" }[kind];
     return '<b class="kg' + (kind === "logged" ? "" : " kg--last") + '"><span class="kg__num">' + esc(v) + '<span class="kg__unit">kg</span></span>' +
       (words ? '<small class="kg__last">' + words + "</small>" : "") + "</b>";
   }
@@ -729,9 +746,23 @@ window.Runner = (function () {
     var btn = container.querySelector('[data-logtoggle="' + ix + '"]');
     var line = container.querySelector('[data-kg="' + ix + '"]');
     if (!inp || !btn) return;
-    var v = inp.value.trim();
+    // What will be saved, not what was typed: "abc" shows nothing.
+    var n = window.App.kg(inp.value), v = n == null ? "" : String(n);
     if (line) line.innerHTML = v !== "" ? chip(v, "logged") : "";
     btn.setAttribute("aria-label", weightLabel(v, false));
+    keepDraft(ix);
+  }
+  /* What is typed on a round stays if you leave before Done: it is read the
+     way logRound reads it and kept with the session, then dropped once logged. */
+  function typed(ix) {
+    var wEl = container.querySelector('[data-w="' + ix + '"]'), rEl = container.querySelector('[data-r="' + ix + '"]');
+    return { weight: wEl ? window.App.kg(wEl.value) : null, reps: rEl ? window.App.count(rEl.value) : null };
+  }
+  function keepDraft(ix) {
+    var step = state.steps[state.i], it = step && step.items && step.items[ix];
+    if (!it) return;
+    (state.draft || (state.draft = {}))[it.setId] = typed(ix);
+    save();
   }
   function syncTarget(ix) {
     var inp = container.querySelector('[data-r="' + ix + '"]');
@@ -740,24 +771,25 @@ window.Runner = (function () {
     var nSpan = line.querySelector('[data-target-n="' + ix + '"]');
     var reset = line.querySelector(".target__reset");
     var target = line.getAttribute("data-target");      // one source of truth
-    var v = inp.value.trim();
-    if (nSpan && v !== "") nSpan.textContent = v;
+    // Emptied or not a number: the programme's own figure shows, since that is what is saved.
+    var n = window.App.count(inp.value), v = n == null ? "" : String(n);
+    if (nSpan) nSpan.textContent = v !== "" ? v : (target != null ? target : nSpan.textContent);
     var edited = target != null && v !== "" && +v !== +target;
     line.classList.toggle("is-edited", edited);
     if (reset) reset.hidden = !edited;
     // the reps button says the changed number too
     var rBtn = container.querySelector('[data-repstoggle="' + ix + '"]');
     if (rBtn) rBtn.setAttribute("aria-label", repsLabel(inp.getAttribute("aria-label") || "Reps", edited ? v : ""));
+    keepDraft(ix);
   }
 
   function logRound(step) {
     ensureWorkout();
     step.items.forEach(function (it, ix) {
-      var wEl = container.querySelector('[data-w="' + ix + '"]'), rEl = container.querySelector('[data-r="' + ix + '"]');
-      var weight = wEl && wEl.value.trim() !== "" ? parseFloat(wEl.value.replace(",", ".")) : null;
-      var reps = rEl && rEl.value.trim() !== "" ? parseInt(rEl.value, 10) : null;
-      if (weight != null && isNaN(weight)) weight = null;
-      if (reps != null && isNaN(reps)) reps = null;
+      var t = typed(ix), weight = t.weight, reps = t.reps;
+      // A reps box left empty means the programme's own number.
+      if (reps == null && typeof it.target.n === "number") reps = it.target.n;
+      if (state.draft) delete state.draft[it.setId];
       var row = { id: it.setId, workout_id: state.workoutId, user_id: state.userId, block_letter: step.block,
         round: step.round, exercise_id: it.exercise.id, exercise_name: it.exercise.name,
         weight: weight, reps: it.target.timed ? null : reps, seconds: it.target.timed ? reps : null,
@@ -793,9 +825,8 @@ window.Runner = (function () {
      plainly when it can't, so a paused song has an explanation on screen. */
   function mixLine() {
     var m = Sound.mixInfo();
-    var text = !m.supported ? "Music: this app can’t mix with Spotify here (audio mode not available)"
-      : m.type === "ambient" ? "Music: mixes with Spotify"
-      : "Music: audio mode is “" + m.type + "”, not mixing";
+    var text = m.supported && m.type === "ambient" ? "Your music keeps playing while the app makes its sounds."
+      : "On this phone the app’s sounds may pause your music.";
     return '<span class="pause-sound__mix">' + esc(text) + "</span>";
   }
   function pause() {
@@ -813,9 +844,9 @@ window.Runner = (function () {
        progress bar) and how long is left; the sound row; Resume as the one big
        button, the rest smaller, Discard a little apart. */
     var clock = clockText();
-    ov.innerHTML = '<div class="pause-screen__block">' +
-        '<div class="pause-screen__top"><div class="pause-screen__label">Paused</div><div class="pause-screen__left">' + esc(leftText()) + "</div></div>" +
-        '<div class="timerface' + (clock.length > 5 ? " is-long is-hours" : clock.length > 4 ? " is-long" : " is-clock") + '">' +
+    ov.innerHTML = '<div class="stage">' +
+        '<div class="stageline"><div class="stageline__label">Paused</div><div class="stageline__side">' + esc(leftText()) + "</div></div>" +
+        '<div class="timerface' + faceClass(clock) + '">' +
           '<div class="timerface__num" aria-label="Time in this session">' + clock + "</div></div>" +
         progressBar(state.steps[state.i]) +
         '<div class="pause-screen__title">' + esc(state.title) + "</div>" +
@@ -827,7 +858,8 @@ window.Runner = (function () {
         '<button class="btn btn--ghost btn--sm btn--block" type="button" data-p="end">End and save now</button>' +
         '<button class="btn btn--ghost btn--sm btn--danger-text btn--block pause-screen__apart" type="button" data-p="discard">Discard this workout</button>' +
       "</div>";
-    var release = UI.overlay(ov, "Paused", resumeNow), closing = false;
+    // The screen changing under it (browser Back) takes the layer away and leaves the session paused.
+    var release = UI.overlay(ov, "Paused", resumeNow, function () { closeLayer(); }), closing = false;
     UI.enter(ov, "rise");
     function closeLayer() { if (closing) return; closing = true; release(); UI.leave(ov, function () { ov.remove(); }); }
     function resumeNow() { Sound.refresh(); closeLayer(); unpause(); }
@@ -892,6 +924,7 @@ window.Runner = (function () {
           setTimeout(function () { advance(step); }, 110);
         }
         else if (a === "back") go(-1);
+        else if (a === "redo") { dropTimer(); render(); }
         else if (a === "skip") go(1);
         else if (a === "extend") { if (countdown) { countdown.extend(30); UI.bump(document.getElementById("t")); } }
         else if (a === "finish") finish();
@@ -966,9 +999,8 @@ window.Runner = (function () {
     root.querySelectorAll("[data-wstep]").forEach(function (b) {
       b.addEventListener("click", function () {
         var inp = container.querySelector('[data-w="' + b.getAttribute("data-for") + '"]');
-        var cur = parseFloat(inp.value.replace(",", "."));
-        if (isNaN(cur)) cur = 0;
-        inp.value = String(Math.max(0, Math.round((cur + +b.getAttribute("data-wstep")) * 100) / 100));
+        var cur = window.App.kg(inp.value) || 0;
+        inp.value = String(Math.min(999, Math.max(0, Math.round((cur + +b.getAttribute("data-wstep")) * 100) / 100)));
         inp.dispatchEvent(new Event("input", { bubbles: true }));
         UI.bump(container.querySelector('[data-kg="' + b.getAttribute("data-for") + '"] .kg__num'));
       });
@@ -1014,7 +1046,7 @@ window.Runner = (function () {
       cls = " vstatus--now";
       text = cur.kind === "round" ? "Now · round " + cur.round + " of " + cur.rounds
         : cur.kind === "rest" ? "Now · resting, then round " + (done + 1) + " of " + total : "Now";
-    } else if (total && done === total) { cls = " vstatus--done"; text = "Done"; icon = ICONS.check; }
+    } else if (total && done === total) { cls = " vstatus--done"; text = window.App.DONE; }      // "Done ✓", as everywhere
     else if (done) text = done + " of " + total + " rounds done";
     else text = "To do";
     return '<p class="vstatus' + cls + '">' + icon + esc(text) + "</p>";
@@ -1037,7 +1069,7 @@ window.Runner = (function () {
     ov.querySelectorAll("[data-zoom]").forEach(function (b) {
       b.addEventListener("click", function () { zoom(b.getAttribute("data-zoom")); });
     });
-    release = UI.overlay(ov, state.title, close);
+    release = UI.overlay(ov, state.title, close, close);
     UI.enter(ov, "rise");
   }
 
@@ -1057,7 +1089,7 @@ window.Runner = (function () {
     ov.innerHTML =
       // Hero number (30 Dec 2026): what it is and which side, the seconds over
       // their bar, then the movement it times (every timer shows it) and its name.
-      '<div class="hold-screen__top"><div class="hold-screen__phase" id="hp"></div><div class="hold-screen__side" id="hsd"></div></div>' +
+      '<div class="stageline"><div class="stageline__label" id="hp"></div><div class="stageline__side" id="hsd"></div></div>' +
       '<div class="timerface timerface--hold"><div class="timerface__num" id="ht" role="timer"></div>' + UI.timerBar("harc") + "</div>" +
       (preview(it.exercise.id) ? '<img class="hold-screen__gif" src="' + preview(it.exercise.id) + '" alt="">' : "") +
       '<div class="hold-screen__name">' + window.App.cueHTML(it.exercise.name) + "</div>" +
@@ -1131,6 +1163,11 @@ window.Runner = (function () {
       onDone: function () { Sound.go(); go(1); },        // the next round starts
     }, from);
   }
+  /* The size class of a big number, by how many characters it shows: "45",
+     "1:30", "12:00", "1:02:33" (the same steps UI.timerCue sets as it runs). */
+  function faceClass(text) {
+    return text.length >= 7 ? " is-long is-hours" : text.length >= 5 ? " is-long" : text.length >= 4 ? " is-clock" : "";
+  }
   function restClock(l) { return l >= 60 ? Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0") : String(l); }
   /* Coming up, on the rest screen (Javier, 15 Sep 2026): the next round and,
      smaller, the round after it; a tap on that opens its details with
@@ -1181,6 +1218,8 @@ window.Runner = (function () {
        two grids don't fit one screen. */
     function grid(s) { return '<div class="thumb-grid rest__grid">' + movesOf(s).map(function (m) { return moveThumb(m); }).join("") + "</div>"; }
     return '<section class="rest">' +
+        // What this screen is, on its first line, as on every other timed screen.
+        '<div class="stageline"><span class="stageline__label is-rest">Rest</span></div>' +
         // is-clock from the first paint: "1:30" at the two-digit size is wider than the screen.
         '<div class="timerface' + (step.seconds >= 60 ? " is-clock" : "") + '"><div class="timerface__num" id="t" role="timer">' + restClock(step.seconds) + "</div>" + UI.timerBar("arc") + "</div>" +
         (next ? '<div class="rest__up"><div class="eyebrow">Up next · ' + esc(upTitle(next, step.block)) + "</div>" +
@@ -1206,9 +1245,9 @@ window.Runner = (function () {
        and the cycles on one line, the big number, a segment per cycle (all
        still to come), the movements; the buttons at the bottom. */
     return '<section class="tabata" id="tab">' +
-        '<div class="tabata__block">' +
-          '<div class="tabata__top"><div class="tabata__phase tabata__phase--work">Ready</div>' +
-            '<div class="tabata__cycle">' + cycles + " cycles · " + window.App.dur(cycles * tb.work_seconds + (cycles - 1) * tb.rest_seconds) + " · alternating</div></div>" +
+        '<div class="stage">' +
+          '<div class="stageline"><div class="stageline__label">Ready</div>' +
+            '<div class="stageline__side">' + cycles + " cycles · " + window.App.dur(cycles * tb.work_seconds + (cycles - 1) * tb.rest_seconds) + " · alternating</div></div>" +
           '<div class="timerface timerface--slash"><div class="timerface__num">' + tb.work_seconds + "/" + tb.rest_seconds + "</div></div>" +
           '<div class="tabata__cycles" aria-hidden="true">' + new Array(cycles + 1).join("<i></i>") + "</div>" +
         "</div>" +
@@ -1218,9 +1257,9 @@ window.Runner = (function () {
           return '<button class="thumb" type="button" data-zoom="' + esc(m.id) + '">' +
             (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<span class="thumb__none"></span>') +
             '<span class="thumb__name">' + window.App.cueHTML(m.name) + (m.per_side ? "<small>Left / right</small>" : "") + "</span></button>"; }).join("") + "</div>" +
-        '<div class="tabata__foot"><button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
+        '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" id="tstart">Start Tabata</button>' +
           // Skip and Back side by side, as on every other step (28 Dec 2026: there was no way back from here).
-          '<div class="actions actions--quiet"><button class="btn btn--ghost btn--sm" data-act="back">Back</button>' +
+          '<div class="actions actions--quiet actions--lead"><button class="btn btn--ghost btn--sm" data-act="back">Back</button>' +
           '<button class="btn btn--ghost btn--sm" data-act="skip">Skip block</button></div></div>' +
       "</section>";
   }
@@ -1235,7 +1274,7 @@ window.Runner = (function () {
     function startRun(from) {
       var tab = document.getElementById("tab");
       tab.innerHTML =
-        '<div class="tabata__top"><div class="tabata__phase" id="ph"></div><div class="tabata__cycle" id="cy"></div></div>' +
+        '<div class="stageline"><div class="stageline__label" id="ph"></div><div class="stageline__side" id="cy"></div></div>' +
         '<div class="timerface timerface--tabata"><div class="timerface__num" id="t" role="timer"></div>' + UI.timerBar("tarc") + "</div>" +
         // One segment per cycle: done, now, to come.
         '<div class="tabata__cycles" id="cys" aria-hidden="true">' + new Array(cycles + 1).join("<i></i>") + "</div>" +
@@ -1258,7 +1297,7 @@ window.Runner = (function () {
       });
       // Never a bare "rest" class: that is the rest screen's layout. Written
       // out whole so scripts/check_css.py can see both used.
-      ph.className = phase === "work" ? "tabata__phase tabata__phase--work" : "tabata__phase tabata__phase--rest";
+      ph.className = phase === "work" ? "stageline__label" : "stageline__label is-rest";
       // Work shows the movement being done; a rest shows the one coming up.
       var shown = phase === "work" ? m : next, img = preview(shown.id);
       gif.innerHTML = img ? '<img src="' + img + '" alt="">' : ""; gif.hidden = !img;
@@ -1276,7 +1315,7 @@ window.Runner = (function () {
         sd.hidden = false;
       } else { sd.hidden = true; sd.innerHTML = ""; }
       cy.textContent = "Cycle " + cycle + " of " + cycles + (cycle === cycles ? " · last round" : "");
-      cy.className = cycle === cycles ? "tabata__cycle is-last" : "tabata__cycle";
+      cy.className = cycle === cycles ? "stageline__side is-last" : "stageline__side";
       setResting(phase === "rest");
     }
     /* 8 × work with a rest between each — none after the last (Javier, 21 Sep
@@ -1349,7 +1388,10 @@ window.Runner = (function () {
   }
   function scoreFor(step, set) {
     var sc = scoreList(step);
-    return sc[set - 1] || (sc[set - 1] = step.score.kind === "rounds_reps" ? { rounds: 0, reps: null } : { reps: null });
+    // Every set up to this one exists: a hole (set 5 typed, 2–4 never reached)
+    // is saved as null and broke every screen that reads the score.
+    for (var k = 0; k < set; k++) if (!sc[k]) sc[k] = step.score.kind === "rounds_reps" ? { rounds: 0, reps: null } : { reps: null };
+    return sc[set - 1];
   }
   function lastScoreFor(step, set) {
     var ls = state.lastScore && state.lastScore[step.block];
@@ -1382,7 +1424,7 @@ window.Runner = (function () {
         ' placeholder="—" value="' + esc(x.reps == null ? "" : x.reps) + '"></span>' + lastLine + "</div>";
   }
   function bindScore(step, root) {
-    function num(v) { v = String(v).trim(); if (v === "") return null; var n = parseInt(v, 10); return isNaN(n) ? null : Math.max(0, n); }
+    var num = window.App.count;
     root.querySelectorAll("[data-score-reps]").forEach(function (inp) {
       inp.addEventListener("input", function () { scoreFor(step, +inp.getAttribute("data-score-reps")).reps = num(inp.value); save(); });
     });
@@ -1419,6 +1461,13 @@ window.Runner = (function () {
   /* Before the clock starts: what this part is, every movement with its
      reps, and Start (3 · 2 · 1 · Go! first). An EMOM shows its minutes as
      they alternate, so "odd" and "even" never have to be worked out. */
+  /* A part with one movement: a wide picture, then its reps and name. */
+  function oneMove(m) {
+    var img = preview(m.id), reps = window.App.repsLabel(m);
+    return (img ? '<button class="iv-gif" type="button" data-zoom="' + esc(m.id) + '" aria-label="Show ' + esc(window.App.cueText(m.name)) + ' larger"><img src="' + img + '" alt=""></button>' : "") +
+      '<div class="iv-move">' + (reps ? "<b>" + esc(reps) + "</b> " : "") + window.App.cueHTML(m.name) + "</div>" +
+      (m.note ? '<div class="iv-move__note">' + esc(m.note) + "</div>" : "");
+  }
   function intervalsBody(step) {
     var moves;
     if (step.format === "emom") {
@@ -1428,16 +1477,29 @@ window.Runner = (function () {
           tileGrid(p.moves) + "</div>";
       }).join("");
     } else {
-      moves = tileGrid(step.exercises);
+      // One movement (the Stairmaster, the bike): the same wide picture as while it runs.
+      moves = step.exercises.length === 1 ? '<div class="iv-body">' + oneMove(step.exercises[0]) + "</div>" : tileGrid(step.exercises);
     }
+    /* Before it starts, in the order it runs (Javier, 30 Dec 2026, as the
+       Tabata's): "Ready" and the zone, the first clock as the big number, what
+       to do, the movements; the buttons at the bottom. A part that starts on
+       its own (the cooldown) shows only its line and movements for a moment. */
+    var first = restClock(step.phases[0].sec);
     return '<section class="intervals" id="iv">' +
-        ((step.zone || step.note) ? '<p class="iv-zone">' + esc([step.zone, step.note].filter(Boolean).join(" · ")) + "</p>" : "") +
+        (step.autostart
+          ? ((step.zone || step.note) ? '<p class="iv-zone">' + esc([step.zone, step.note].filter(Boolean).join(" · ")) + "</p>" : "")
+          : '<div class="stage">' +
+              '<div class="stageline"><span class="stageline__label">Ready</span>' +
+                (step.zone ? '<span class="stageline__side">' + esc(step.zone) + "</span>" : "") + "</div>" +
+              '<div class="timerface timerface--part' + faceClass(first) + '"><div class="timerface__num">' + first + "</div></div>" +
+              (step.note ? '<p class="iv-zone">' + esc(step.note) + "</p>" : "") +
+            "</div>") +
         moves +
         (step.autostart ? "" :
-          '<button class="btn btn--primary btn--big btn--block" id="ivstart">Start</button>' +
+          '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" id="ivstart">Start</button>' +
           // An optional part (a cardio day's core) says so on its Skip.
-          '<div class="actions actions--quiet"><button class="btn btn--quiet" data-act="back">Back</button>' +
-          '<button class="btn btn--quiet" data-act="skip">' + (step.optional ? "Skip " + esc(step.blockName.toLowerCase()) + " · it’s optional" : "Skip this part") + "</button></div>") +
+          '<div class="actions actions--quiet actions--lead"><button class="btn btn--ghost btn--sm" data-act="back">Back</button>' +
+          '<button class="btn btn--ghost btn--sm" data-act="skip">' + (step.optional ? "Skip " + esc(step.blockName.toLowerCase()) + " · it’s optional" : "Skip this part") + "</button></div></div>") +
         startedLine() +
       "</section>";
   }
@@ -1447,15 +1509,16 @@ window.Runner = (function () {
     var iv = document.getElementById("iv");
     iv.classList.add("is-running");
     iv.innerHTML =
-      '<div class="iv-phase" id="ph"></div>' +
+      '<div class="stageline" id="ph"></div>' +
       '<div class="timerface timerface--part"><div class="timerface__num" id="t" role="timer"></div>' + UI.timerBar("tarc") + '</div>' +
       '<div class="iv-body" id="ivb"></div>' +
       '<p class="iv-next" id="nx"></p>' +
       '<div class="iv-acts" id="iva"></div>';
-    var timer = null;
+    var timer = null, curSet = step.sets || 1, early = false;
     if (from && from.done) { complete(true); return; }      // its time ran out while the app was away
     timer = runPhases(step.phases, {
       onPhase: function (p, ix, next) {
+        curSet = p.set || p.after || curSet;                // the set being done, or just done (its rest)
         paint(p, next);
         // The phase change is said out loud too (the timer itself is role=timer).
         UI.announce(p.kind === "rest" ? (p.label || "Rest") : p.label);
@@ -1493,8 +1556,8 @@ window.Runner = (function () {
     function paint(p, next) {
       var ph = document.getElementById("ph"), body = document.getElementById("ivb");
       var nx = document.getElementById("nx"), acts = document.getElementById("iva");
-      ph.innerHTML = '<span class="iv-phase__label' + (p.kind === "rest" ? " is-rest" : "") + '">' + esc(p.kind === "rest" ? p.label || "Rest" : p.label) + "</span>" +
-        (p.kind === "work" && step.zone ? '<span class="iv-phase__zone">' + esc(step.zone) + "</span>" : "");
+      ph.innerHTML = '<span class="stageline__label' + (p.kind === "rest" ? " is-rest" : "") + '">' + esc(p.kind === "rest" ? p.label || "Rest" : p.label) + "</span>" +
+        (p.kind === "work" && step.zone ? '<span class="stageline__side">' + esc(step.zone) + "</span>" : "");
       if (p.kind === "rest") {
         // The rest after an AMRAP set is where its score is typed.
         // …and it shows the movements coming up, like every rest.
@@ -1502,10 +1565,7 @@ window.Runner = (function () {
           (next && next.moves && next.moves.length ? '<div class="iv-group"><div class="eyebrow">Up next</div>' + tileGrid(next.moves) + "</div>" : "");
         bindScore(step, body);
       } else if (p.moves.length === 1) {
-        var m = p.moves[0], img = preview(m.id), reps = window.App.repsLabel(m);
-        body.innerHTML = (img ? '<button class="iv-gif" type="button" data-zoom="' + esc(m.id) + '" aria-label="Show ' + esc(window.App.cueText(m.name)) + ' larger"><img src="' + img + '" alt=""></button>' : "") +
-          '<div class="iv-move">' + (reps ? "<b>" + esc(reps) + "</b> " : "") + window.App.cueHTML(m.name) + "</div>" +
-          (m.note ? '<div class="iv-move__note">' + esc(m.note) + "</div>" : "");
+        body.innerHTML = oneMove(p.moves[0]);
       } else {
         body.innerHTML = tileGrid(p.moves);
       }
@@ -1520,7 +1580,9 @@ window.Runner = (function () {
       // A timer can end early or run on; an AMRAP counts its rounds as you go.
       var rr = p.kind === "work" && step.score && step.score.kind === "rounds_reps";
       acts.innerHTML =
-        (rr ? '<button class="btn btn--ghost btn--big btn--block" type="button" id="ivround">' + ICONS.plus + 'Round done <span class="iv-count" id="ivcount">' + scoreFor(step, p.set).rounds + "</span></button>" : "") +
+        // A tap too many is taken back with the − beside it.
+        (rr ? '<div class="iv-rounds"><button class="iconbtn iconbtn--line iv-rounds__less" type="button" id="ivroundless" aria-label="One round fewer">' + ICONS.minus + "</button>" +
+              '<button class="btn btn--ghost btn--big" type="button" id="ivround">' + ICONS.plus + 'Round done <span class="iv-count" id="ivcount">' + scoreFor(step, p.set).rounds + "</span></button></div>" : "") +
         (step.format === "timer"
           ? '<div class="actions"><button class="btn btn--ghost" type="button" id="ivmore">+1 min</button>' +
             '<button class="btn btn--primary btn--big" type="button" id="ivend">' + esc(step.blockName) + ' done<span class="tick">✓</span></button></div>'
@@ -1536,16 +1598,21 @@ window.Runner = (function () {
       var ending = false;
       document.getElementById("ivend").addEventListener("click", function () {
         if (ending) return;
+        function end() { ending = true; Sound.refresh(); timer.stop(); complete(); }
+        // A timer's own "done" button is its normal end; cutting a WOD short asks first
+        // (it sits under "Round done", and there is no way back into the part's clock).
+        if (step.format === "timer") { end(); return; }
         ending = true;
-        Sound.refresh();
-        timer.stop();
-        complete();
+        UI.confirm({ title: "Finish this part now?", body: "Its clock stops here.", confirm: "Finish", cancel: "Keep going" })
+          .then(function (ok) { ending = false; if (ok) { early = true; end(); } });
       });
-      var rb = document.getElementById("ivround");
-      if (rb) rb.addEventListener("click", function () {
-        var x = scoreFor(step, p.set); x.rounds = (x.rounds || 0) + 1; save();
+      var rb = document.getElementById("ivround"), rm = document.getElementById("ivroundless");
+      function addRound(d) {
+        var x = scoreFor(step, p.set); x.rounds = Math.max(0, (x.rounds || 0) + d); save();
         var c = document.getElementById("ivcount"); c.textContent = x.rounds; UI.bump(c);
-      });
+      }
+      if (rb) rb.addEventListener("click", function () { addRound(1); });
+      if (rm) rm.addEventListener("click", function () { addRound(-1); });
     }
     function complete(quiet) {
       setResting(false);
@@ -1553,8 +1620,10 @@ window.Runner = (function () {
       if (!needsRecord(step)) { advance(step); return; }
       keepTimer({ done: true });         // its record screen comes back if the app is closed here
       iv.classList.remove("is-running");
-      var lastSet = step.score ? (step.sets || 1) : 0;
-      iv.innerHTML = '<div class="eyebrow">Time’s up</div><h2 class="iv-done__h">' + esc(step.blockName) + " done</h2>" +
+      // The score asked for is the set you were in: the last one when the time ran out.
+      var lastSet = step.score ? (early ? curSet : (step.sets || 1)) : 0;
+      iv.innerHTML = '<div class="stageline"><span class="stageline__label">' + (early ? "Stopped early" : "Time’s up") + "</span></div>" +
+        '<h2 class="iv-done__h">' + esc(step.blockName) + " done</h2>" +
         (lastSet ? scoreFields(step, lastSet) : "") +
         (weighted(step).length
           ? '<div class="iv-weights"><div class="iv-score__head">' + ICONS.dumbbell + "Weights used</div>" +
@@ -1567,6 +1636,8 @@ window.Runner = (function () {
               }).join("") + "</div>"
           : "") +
         footer(step.blockName + " done ✓");
+      // Back from here is this part again (its ready screen), not the part before it.
+      var bk = iv.querySelector('[data-act="back"]'); if (bk) bk.setAttribute("data-act", "redo");
       bindScore(step, iv);
       bind(step, iv);                   // only the end screen: the header is already wired
     }
@@ -1578,8 +1649,7 @@ window.Runner = (function () {
     ensureWorkout();
     container.querySelectorAll("[data-ivw]").forEach(function (inp) {
       var id = inp.getAttribute("data-ivw"), m = step.exercises.find(function (x) { return x.id === id; });
-      var v = inp.value.trim() === "" ? null : parseFloat(inp.value.replace(",", "."));
-      if (v != null && isNaN(v)) v = null;
+      var v = window.App.kg(inp.value);
       var setId = step.setIds[id] || (step.setIds[id] = Store.uuid());
       state.logs[setId] = { weight: v, reps: typeof m.reps === "number" ? m.reps : null };
       Store.saveSet({ id: setId, workout_id: state.workoutId, user_id: state.userId, block_letter: step.block,
@@ -1590,20 +1660,28 @@ window.Runner = (function () {
   }
 
   // ---------------------------------------------------------------- done
+  /* The end of a session, laid out as the pause screen (Javier, 30 Dec 2026):
+     what it is and what was logged, the session's time as the big number, its
+     name and when it started; Save & finish and Back at the bottom. The time
+     is the big number here, so the header's small copy of it is not shown. */
   function renderDone() {
     container.innerHTML = header(state.steps[state.i], "") + doneBody();
+    container.querySelector(".head-right").style.visibility = "hidden";
     bind(state.steps[state.i]);
   }
   function doneBody() {
-    var n = Object.keys(state.logs).length;
-    var mins = Math.round(activeMs() / 60000);              // paused time is not workout time, as in what is saved
-    return '<section class="rest"><div class="eyebrow">Session complete</div><h1>' + esc(state.title) + "</h1>" +
-      '<p class="dim">' + mins + " min · " + n + " sets logged</p>" +
-      '<p class="started">' + esc(startedText()) + "</p>" +
-      '<button class="btn btn--primary btn--big btn--block" data-act="finish">Save & finish</button>' +
-      '<button class="btn btn--quiet" data-act="back">Back</button></section>';
+    var n = Object.keys(state.logs).length, clock = clockText();
+    return '<section class="finish"><div class="stage">' +
+        '<div class="stageline"><span class="stageline__label">Session complete</span>' +
+          '<span class="stageline__side">' + n + " sets logged</span></div>" +
+        '<div class="timerface' + faceClass(clock) + '"><div class="timerface__num" data-clock role="timer" aria-label="Time in this session">' + clock + "</div></div>" +
+        '<h1 class="finish__title">' + esc(state.title) + "</h1>" +
+        '<p class="started">' + esc(startedText()) + "</p>" +
+      "</div>" +
+      '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" data-act="finish">Save & finish</button>' +
+        '<button class="btn btn--ghost btn--sm btn--block" data-act="back">Back</button></div></section>';
   }
 
-  return { start: start, resume: resume, mount: mount, unmount: unmount, abandon: abandon, forget: forget, pending: pending,
+  return { start: start, resume: resume, mount: mount, unmount: unmount, abandon: abandon, forget: forget, pending: pending, place: place,
            current: function () { return state; } };
 })();

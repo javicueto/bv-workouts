@@ -97,6 +97,10 @@
      " + " movement — in orange without the "*" (Javier, 14 Sep 2026: "orange
      on both sites, no italic"). Same rule as Cokiletics' App.cueHTML. cueText
      is for attributes and plain text, where the "*" is simply dropped. */
+  /* The coach's own words on a workout page: a plain box with a small label. */
+  function note(text) {
+    return '<p class="info"><span class="info__label">Coach</span>' + cueHTML(text) + '</p>';
+  }
   function cueHTML(text) {
     return String(text == null ? '' : text).split('\n').map(function (line) {
       var i = line.indexOf('*');
@@ -260,7 +264,7 @@
     var next = i < order.length - 1 ? order[i + 1] : null;
 
     var html = '<div class="wk-head"><div class="page-head" style="margin:0">' +
-      '<span class="eyebrow">Block ' + w.block + ' · session ' + w.variant + '</span>' +
+      '<span class="eyebrow">Block ' + w.block + ' · day ' + w.variant + '</span>' +
       '<h1>' + esc(w.title) + '</h1>' +
       '<p class="page-head__lede">' + esc(w.items.length + ' blocks') +
         infoDot(datesNote(w.first_date, w.last_date, w.assigned_count)) +
@@ -280,7 +284,7 @@
             '<span class="section__sub">' + w.warmup_exercises.length + ' mobility exercises</span></span>' +
           '<span class="chev"></span>' +
         '</summary><div class="section__body">' +
-          (w.warmup ? '<p class="info">' + cueHTML(w.warmup) + '</p>' : '') +
+          (w.warmup ? note(w.warmup) : '') +
           '<div class="vids">' + w.warmup_exercises.map(function (id) { return videoCard(id); }).join('') + '</div>' +
         '</div></details>';
     }
@@ -293,7 +297,7 @@
             (it.is_circuit ? '<span class="section__sub">Circuit</span>' : '') +
           '</span><span class="chev"></span>' +
         '</summary><div class="section__body">' +
-          (it.info ? '<p class="info">' + cueHTML(it.info) + '</p>' : '') +
+          (it.info ? note(it.info) : '') +
           '<div class="vids">' + it.exercises.map(function (id) { return videoCard(id); }).join('') + '</div>' +
         '</div></details>';
     });
@@ -303,7 +307,7 @@
         '<summary class="section__head"><span class="letter">C</span>' +
         '<span><span class="section__name">Cool-down</span></span>' +
         '<span class="chev"></span></summary><div class="section__body">' +
-        (w.cooldown ? '<p class="info">' + cueHTML(w.cooldown) + '</p>' : '') +
+        (w.cooldown ? note(w.cooldown) : '') +
         '<div class="vids">' + w.cooldown_exercises.map(function (id) { return videoCard(id); }).join('') + '</div>' +
         '</div></details>';
     }

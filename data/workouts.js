@@ -1292,7 +1292,7 @@ window.WORKOUTS = {
   },
   "11479463": {
    "id": "11479463",
-   "name": "Lateral run back and fourth",
+   "name": "Lateral run back and forth",
    "url": "https://youtu.be/Co7KYZl806I",
    "youtube_id": "Co7KYZl806I",
    "has_local_video": true,
@@ -1305,7 +1305,7 @@ window.WORKOUTS = {
   },
   "11479471": {
    "id": "11479471",
-   "name": "Run back and fourth",
+   "name": "Run back and forth",
    "url": "https://youtu.be/JjdtrtD5e0g",
    "youtube_id": "JjdtrtD5e0g",
    "has_local_video": true,
@@ -1914,7 +1914,7 @@ window.WORKOUTS = {
   },
   "14509496": {
    "id": "14509496",
-   "name": "Obstacle lateral run back and fourth",
+   "name": "Obstacle lateral run back and forth",
    "url": "https://youtu.be/MXNrEcShm0w",
    "youtube_id": "MXNrEcShm0w",
    "has_local_video": true,
@@ -2203,7 +2203,7 @@ window.WORKOUTS = {
   },
   "17646973": {
    "id": "17646973",
-   "name": "Obstacle run back and fourth",
+   "name": "Obstacle run back and forth",
    "url": "https://youtu.be/3YVhzgDzA4g",
    "youtube_id": "3YVhzgDzA4g",
    "has_local_video": true,
@@ -2322,7 +2322,7 @@ window.WORKOUTS = {
     {
      "letter": "E",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Run back and fourth\nPlank",
+     "info": "Run back and forth\nPlank",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -2402,7 +2402,7 @@ window.WORKOUTS = {
     {
      "letter": "E",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Lateral run back and fourth\nSide plank",
+     "info": "Lateral run back and forth\nSide plank",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -2497,7 +2497,7 @@ window.WORKOUTS = {
     {
      "letter": "F",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Run back and fourth\nPlank",
+     "info": "Run back and forth\nPlank",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -2592,7 +2592,7 @@ window.WORKOUTS = {
     {
      "letter": "F",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Lateral run back and fourth\nSide plank",
+     "info": "Lateral run back and forth\nSide plank",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -2872,7 +2872,7 @@ window.WORKOUTS = {
     {
      "letter": "F",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Obstacle run back and fourth\nPlank shoulder tap",
+     "info": "Obstacle run back and forth\nPlank shoulder tap",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -2966,7 +2966,7 @@ window.WORKOUTS = {
     {
      "letter": "F",
      "name": "Tabata: 20 sec work - 10 sec rest x 8 cycles",
-     "info": "Obstacle lateral run back and fourth\nSide plank raises",
+     "info": "Obstacle lateral run back and forth\nSide plank raises",
      "is_circuit": true,
      "matched_by_name": false,
      "exercises": [
@@ -3113,7 +3113,7 @@ window.WORKOUTS = {
     },
     {
      "letter": "B",
-     "name": "Core stabiliy",
+     "name": "Core stability",
      "info": "3 rounds\n30 sec Bent hollow flutter kicks\n20 Cross body mountain climbers\n20 Plank shoulder tap\nNo rest",
      "is_circuit": true,
      "matched_by_name": false,
@@ -3513,7 +3513,7 @@ window.WORKOUTS = {
     },
     {
      "letter": "B",
-     "name": "Core stabiliy",
+     "name": "Core stability",
      "info": "3 rounds\n30 sec/side DB side plank\n12 Band twist\n10/side Half kneeling DB chop",
      "is_circuit": true,
      "matched_by_name": false,

@@ -80,8 +80,8 @@ test("a timer is its seconds, very large, over a straight bar", async ({ app, pa
 test("a Tabata, before it starts, is laid out as it runs: label, big number, a segment per cycle, movements, buttons at the bottom", async ({ app, page }) => {
   await jumpTo(app, page, "1.2", 's.kind === "tabata"');
   const tab = page.locator(".tabata");
-  await expect(tab.locator(".tabata__phase")).toHaveText("Ready");
-  await expect(tab.locator(".tabata__cycle")).toHaveText("8 cycles · 3:50 min · alternating");
+  await expect(tab.locator(".stageline__label")).toHaveText("Ready");
+  await expect(tab.locator(".stageline__side")).toHaveText("8 cycles · 3:50 min · alternating");
   const num = tab.locator(".timerface__num");
   await expect(num).toHaveText("20/10");
   expect(await num.evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Big Shoulders");
@@ -107,9 +107,9 @@ test("the pause screen starts at the top with the session's time, where you stop
   await page.locator(".btn--pause").click();
   await page.waitForTimeout(500);                           // the layer has finished rising in
   const ps = page.locator(".pause-screen");
-  await expect(ps.locator(".pause-screen__label")).toHaveText("Paused");
-  await expect(ps.locator(".pause-screen__left")).toHaveText(/\d+ min left/);
-  const label = await box(ps.locator(".pause-screen__label")), num = await box(ps.locator(".timerface__num"));
+  await expect(ps.locator(".stageline__label")).toHaveText("Paused");
+  await expect(ps.locator(".stageline__side")).toHaveText(/\d+ min left/);
+  const label = await box(ps.locator(".stageline__label")), num = await box(ps.locator(".timerface__num"));
   expect(label.top).toBeLessThan(40); expect(Math.round(label.left)).toBe(16);
   expect(num.height).toBeGreaterThan(120);
   // Where you stopped: the session's own bar, on part E.
@@ -122,6 +122,108 @@ test("the pause screen starts at the top with the session's time, where you stop
   expect(hs[3][0] - (hs[2][0] + hs[2][1])).toBeGreaterThan(hs[2][0] - (hs[1][0] + hs[1][1]));
   expect(Math.round(812 - hs[3][2])).toBe(24);
   if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/pause.png" });
+});
+
+test("a cardio part, before it starts, is laid out as it runs: Ready, the first clock, the movements, buttons at the bottom", async ({ app, page }) => {
+  await jumpTo(app, page, "cardio-puyol", 's.kind === "intervals" && s.block === "B"');
+  const iv = page.locator(".intervals");
+  await expect(iv.locator(".stageline__label")).toHaveText("Ready");
+  const num = iv.locator(".timerface__num");
+  await expect(num).toHaveText("4:00");
+  const n = await box(num), tiles = await box(iv.locator(".thumb-grid")), start = await box(iv.locator("#ivstart")), skip = await box(iv.locator('[data-act="skip"]'));
+  expect(n.height).toBeGreaterThan(100);
+  expect(Math.round(n.left)).toBeLessThanOrEqual(16);
+  expect(tiles.top).toBeGreaterThan(n.bottom); expect(start.top).toBeGreaterThan(tiles.bottom);
+  expect(skip.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(812 - skip.bottom)).toBe(24);
+  // Start still starts it, on the same number.
+  await iv.locator("#ivstart").click();
+  for (let i = 0; i < 6; i++) await page.clock.runFor(1000);
+  await expect(page.locator(".intervals.is-running .stageline__label")).toHaveText("Set 1 of 5");
+});
+
+test("a cardio part with one movement shows it as one wide picture before it starts", async ({ app, page }) => {
+  await jumpTo(app, page, "cardio-puyol", 's.kind === "intervals" && s.block === "A"');
+  await expect(page.locator(".intervals .timerface__num")).toHaveText("9:00");
+  const pic = await box(page.locator(".intervals .iv-gif img"));
+  expect(pic.width).toBeGreaterThan(300);
+  await expect(page.locator(".intervals .iv-move")).toHaveText("Stairmaster");
+});
+
+test("the end of a session: its time as the big number, Save & finish at the bottom, then the points", async ({ app, page }) => {
+  await jumpTo(app, page, "6.2", 's.kind === "done"');
+  const fin = page.locator(".finish");
+  await expect(fin.locator(".stageline__label")).toHaveText("Session complete");
+  await expect(fin.locator(".stageline__side")).toHaveText("0 sets logged");
+  const num = fin.locator(".timerface__num");
+  await expect(num).toHaveText(/^\d+:\d\d$/);
+  expect((await box(num)).height).toBeGreaterThan(120);
+  // The time is shown once: the header's small copy is not painted.
+  expect(await page.locator(".head-right").evaluate((e) => getComputedStyle(e).visibility)).toBe("hidden");
+  await expect(fin.locator(".finish__title")).toHaveText("Workout 6.2");
+  const back = await box(fin.locator('[data-act="back"]'));
+  expect(back.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(812 - back.bottom)).toBe(24);
+  // The big number keeps time.
+  const before = await num.textContent();
+  for (let i = 0; i < 3; i++) await page.clock.runFor(1000);
+  expect(await num.textContent()).not.toBe(before);
+
+  await fin.locator('[data-act="finish"]').click();
+  for (let i = 0; i < 4; i++) await page.clock.runFor(1000);
+  const cel = page.locator(".celebrate");
+  await expect(cel.locator(".stageline__label")).toHaveText("Workout done");
+  await expect(cel.locator(".celebrate__pts .timerface__num")).toHaveText("+100");
+  await page.waitForTimeout(500);                           // the layer has finished rising in
+  const pts = await box(cel.locator(".celebrate__pts .timerface__num")), done = await box(cel.locator("[data-done]"));
+  expect(pts.height).toBeGreaterThan(120);
+  expect(Math.round(pts.left)).toBeLessThanOrEqual(16);
+  expect(Math.round(812 - done.bottom)).toBe(24);
+  // Nothing runs off the right edge.
+  const wide = await cel.evaluate((e) => [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > 375.5).map((x) => x.className));
+  expect(wide).toEqual([]);
+});
+
+test("a spin ride while it plays is left-aligned: terrain and zone, the position, the two figures, the time left", async ({ app, page }) => {
+  await app.open("#/ride/spin-z2-45");
+  await page.getByRole("button", { name: /Start ride/ }).click();
+  const ride = page.locator("#ride");
+  await expect(ride.locator(".stageline__label")).toHaveText("Warm-up");
+  await expect(ride.locator(".stageline__side")).toContainText("Zone 1");
+  await page.waitForTimeout(500);
+  const pos = await box(ride.locator(".ride__pos")), nums = await box(ride.locator(".ride__nums")), left = await box(ride.locator(".timerface__num")), end = await box(ride.locator("#rend"));
+  for (const b of [pos, nums, left]) expect(Math.round(b.left)).toBe(16);
+  expect(nums.top).toBeGreaterThanOrEqual(pos.bottom); expect(left.top).toBeGreaterThan(nums.bottom);
+  expect(end.height).toBeGreaterThanOrEqual(44);
+  expect(end.top).toBeGreaterThan(left.bottom);
+});
+
+test("Sound check fits the screen: no step runs off the right edge", async ({ app, page }) => {
+  await app.open("#/soundcheck");
+  await page.waitForTimeout(500);                           // the screen has finished arriving
+  const rights = await page.locator(".scheck__step").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+  expect(rights.length).toBeGreaterThan(5);
+  expect([...new Set(rights)]).toEqual([359]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("the reference site's lock screen is left-aligned, and the coach's note has a label and no stripe", async ({ page }) => {
+  await page.goto("../index.html");
+  const title = await box(page.locator(".lock__title")), input = await box(page.locator(".lock__input")), btn = await box(page.locator(".lock__btn"));
+  expect(Math.round(title.left)).toBe(16); expect(Math.round(input.left)).toBe(16);
+  expect(title.top).toBeLessThan(140);
+  await expect(page.locator(".lock__label")).toHaveText("Password");
+  expect(btn.height).toBeGreaterThanOrEqual(44); expect(Math.round(btn.width)).toBe(Math.round(input.width));
+  expect(await page.locator(".lock__title").evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Big Shoulders");
+  // Past the lock (the page's own key, as the gate stores it once the password is right).
+  await page.evaluate(async () => {
+    const t = await (await fetch("auth.js")).text();
+    sessionStorage.setItem(/STORE_KEY = '([^']+)'/.exec(t)[1], /HASH = '([^']+)'/.exec(t)[1]);
+  });
+  await page.goto("../index.html#/w/6.2"); await page.reload();
+  const note = page.locator(".info").first();
+  await expect(note.locator(".info__label")).toHaveText("Coach");
+  expect(await note.evaluate((e) => getComputedStyle(e).borderLeftWidth)).toBe("0px");
 });
 
 test("nothing in the app has a rounded corner", async ({ app, page }) => {

@@ -9,5 +9,18 @@
       "to": "8 Plyometric depth jump",
       "why": "TrueCoach omits the rep count on this line; the prescription is 8 reps. Confirmed by Javier, 21 Aug 2026. Still wrong upstream as of that date."
     }
+  ],
+  "_spellings": "Spelling slips in the coach's names and notes, fixed everywhere they appear (names, block titles, notes). Applied after the name matching, which compares against the coach's original text. The build FAILS if one no longer matches anything: the coach fixed it, so delete it.",
+  "spellings": [
+    {
+      "from": "stabiliy",
+      "to": "stability",
+      "why": "Block title 'Core stabiliy' in 6.2; three testers read it as a mistake in the app (30 Dec 2026)."
+    },
+    {
+      "from": "back and fourth",
+      "to": "back and forth",
+      "why": "Run names; reported in the 30 Dec 2026 user test."
+    }
   ]
 }

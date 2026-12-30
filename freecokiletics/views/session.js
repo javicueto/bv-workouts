@@ -49,7 +49,7 @@
   }
   function distinct(vals) { return vals.filter(function (v, i) { return v != null && vals.indexOf(v) === i; }); }
   function heaviest(vals) { var d = distinct(vals); return d.length ? Math.max.apply(null, d) : null; }
-  function kg(s) { s = String(s).trim(); if (s === "") return null; var v = parseFloat(s.replace(",", ".")); return isNaN(v) ? null : v; }
+  var kg = A.kg;
 
   /* What was lifted. One weight shows ONCE — "20 kg" — even when only some
      rounds have it: Javier logs his heaviest as the reference for the whole
@@ -180,7 +180,8 @@
       }
       if (b.format === "circuit") {
         var sw = b.phases.find(function (p) { return p.kind === "rest"; });
-        bits.push("Each hold on the clock" + (sw ? ", " + A.durHTML(sw.sec) + " to switch" : ""));
+        // The routine's own note says this already (it was printed twice).
+        if (!b.note) bits.push("Each hold on the clock" + (sw ? ", " + A.durHTML(sw.sec) + " to switch" : ""));
       }
       if (b.format === "stations") {
         var work = b.phases.find(function (p) { return p.kind === "work"; }),
@@ -300,6 +301,22 @@
   /* Edit → the boxes show in place, focus goes to the first one showing.
      Cancel or Escape → the typing is thrown away, and onReset puts back
      anything else the editing changed. Save (or Enter) → onSave(form). */
+  /* Save saves EVERY part being edited, not just its own: the screen is
+     redrawn after a save, and that threw away a weight typed in another
+     block whose Edit was still open. `apply` returns what to say, or null
+     when the part can't be saved yet (its own error is showing). */
+  function saveAll(ctx, self) {
+    var eds = ctx.editing.filter(function (x) { return x.form.classList.contains("is-editing"); });
+    eds.sort(function (a, b) { return (b.form === self) - (a.form === self); });
+    var said = [];
+    for (var i = 0; i < eds.length; i++) {
+      var m = eds[i].apply(eds[i].form);
+      if (m == null) return;
+      said.push(m);
+    }
+    UI.toast(said.find(function (m) { return m !== "Nothing changed"; }) || "Nothing changed");
+    redraw(ctx);
+  }
   function editable(form, onSave, onReset) {
     var editBtn = form.querySelector("[data-edit]");
     function setEditing(on) {
@@ -329,6 +346,11 @@
 
   function bindRecord(ctx) {
     var rec = ctx.record, w = rec.w;
+    ctx.editing = [];
+    function part(form, apply, onReset) {
+      ctx.editing.push({ form: form, apply: apply });
+      editable(form, function () { saveAll(ctx, form); }, onReset);
+    }
 
     var tf = document.getElementById("times");
     // The duration follows the boxes as you type, so what you see is what saves.
@@ -336,22 +358,21 @@
       var r = A.timesFrom(tf.elements.d.value, tf.elements.st.value, tf.elements.en.value);
       tf.querySelector("[data-dur]").textContent = r.error ? "" : "· " + minutesLabel(r.seconds);
     });
-    editable(tf, function (form) {
+    part(tf, function (form) {
       var err = form.querySelector(".error");
       var r = A.timesFrom(form.elements.d.value, form.elements.st.value, form.elements.en.value);
-      if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+      if (r.error) { err.textContent = r.error; err.hidden = false; return null; }
       // Minute precision: a live session's start has seconds the boxes can't
       // show, so an untouched Save must not count as a change.
       var minute = function (iso) { return iso ? Math.floor(new Date(iso).getTime() / 60000) : null; };
       if (minute(r.start) === minute(w.started_at) && minute(r.end) === minute(w.finished_at)) {
-        UI.toast("Nothing changed"); redraw(ctx); return;
+        return "Nothing changed";
       }
       var row = Object.assign({}, w, { started_at: r.start, finished_at: r.end, duration_seconds: r.seconds });
       delete row.freeco_sets; delete row.set_count; delete row.times; delete row.runs;   // view-only, not columns
       Store.saveWorkout(row);
-      rec.w = row;
-      UI.toast("Times saved");
-      redraw(ctx);
+      rec.w = w = row;
+      return "Times saved";
     });
 
     /* One round's weight → a saved set, when it differs from what is there. A
@@ -386,7 +407,7 @@
           each[0].focus();
         });
       });
-      editable(wf, function () {
+      part(wf, function () {
         var changed = 0;
         wf.querySelectorAll("li[data-e]").forEach(function (li) {
           var e = b.exercises.find(function (ee) { return String(ee.id) === li.getAttribute("data-e"); });
@@ -402,8 +423,7 @@
           }
           want.forEach(function (v, i) { if (writeRound(b, e, i + 1, v)) changed++; });
         });
-        UI.toast(changed ? "Weights saved" : "Nothing changed");
-        redraw(ctx);
+        return changed ? "Weights saved" : "Nothing changed";
       }, function () {
         wf.querySelectorAll("li[data-e]").forEach(function (li) { li.classList.toggle("is-by-round", li.getAttribute("data-by-round") === "true"); });
       });
@@ -416,7 +436,7 @@
                    confirm: "Delete", danger: true })
         .then(async function (ok) {
           if (!ok) return;
-          await Store.deleteWorkout(rec.id);
+          await A.deleteWorkout(rec.id);
           UI.toast("Workout deleted");
           location.hash = ctx.back;
         });
@@ -505,10 +525,12 @@
       var paused = Runner.pending();
       if (paused) {
         var again = await UI.confirm({ title: paused.title + " is in progress",
-          body: "You are on step " + (paused.i + 1) + " of " + paused.steps.length + ". Starting " +
+          body: "You are at " + Runner.place(paused) + ". Starting " +
             (paused.key === key ? "it again" : s.title) + " discards it and what you logged in it.",
           confirm: "Discard and start", cancel: "Resume " + paused.title, danger: true });
         if (A.stale(t)) return;
+        // Neither (a tap outside, Escape): back to where Start was tapped, nothing started.
+        if (again === null) { if (S.prevHash && S.prevHash !== S.curHash) location.hash = S.prevHash; else location.hash = "#/"; return; }
         if (!again) { location.hash = "#/run/" + paused.key + "?resume=1"; return; }
         Runner.abandon();
       }

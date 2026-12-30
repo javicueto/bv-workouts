@@ -16,7 +16,8 @@
     return '<a class="card card--tap" href="#/h/' + esc(w.id) + '"><div class="row"><div class="grow"><h3 class="hist__title">' + esc(A.sessionTitle(w.session_key)) + "</h3>" +
       (what ? '<p class="hist__what">' + esc(what) + "</p>" : "") +
       '<p class="dim">' + esc(when) + "</p></div>" +
-      (w.finished_at ? '<span class="badge badge--good">' + A.DONE + "</span>" : '<span class="badge">' + A.STOPPED + "</span>") + "</div></a>";
+      (w.finished_at ? '<span class="badge badge--good">' + A.DONE + "</span>"
+        : '<span class="badge">' + (A.running(w.id) ? "In progress" : A.STOPPED) + "</span>") + "</div></a>";
   }
   /* Newest first, under the calendar week each was done in. */
   function groups(rows, gap) {
@@ -64,7 +65,7 @@
         .then(async function (ok) {
           if (!ok) return;
           clr.disabled = true;
-          for (var i = 0; i < empty.length; i++) await Store.deleteWorkout(empty[i].id);
+          for (var i = 0; i < empty.length; i++) await A.deleteWorkout(empty[i].id);
           UI.toast("Removed " + empty.length);
           renderHistory();
         });

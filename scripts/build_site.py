@@ -8,6 +8,7 @@ double-click has to work, that is the whole point of this build).
 Run after every refresh:  python3 scripts/build_site.py
 """
 import json
+import re
 import pathlib
 import sys
 
@@ -135,6 +136,34 @@ for i, keys in used_in.items():
         )
 for ex in export["exercises"].values():
     ex.setdefault("used_in", [])
+
+# --- spelling slips in the coach's text ----------------------------------------
+# data/corrections.json "spellings": fixed wherever they appear in a name or a
+# note. After the name matching above (it compares the coach's original text),
+# before the casing. One that matches nothing stops the build: see the file.
+spellings = json.loads(corr_path.read_text()).get("spellings", []) if corr_path.exists() else []
+spelt = {sp["from"]: 0 for sp in spellings}
+TEXT_KEYS = {"name", "info", "title", "warmup", "cooldown", "notes"}
+
+
+def respell(node, key=None):
+    if isinstance(node, dict):
+        return {k: respell(v, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [respell(v, key) for v in node]
+    if isinstance(node, str) and key in TEXT_KEYS:
+        for sp in spellings:
+            n = len(re.findall(re.escape(sp["from"]), node, flags=re.I))
+            if n:
+                spelt[sp["from"]] += n
+                node = re.sub(re.escape(sp["from"]), sp["to"], node, flags=re.I)
+    return node
+
+
+export = respell(export)
+never = [f for f, n in spelt.items() if not n]
+if never:
+    raise SystemExit(f"spellings in data/corrections.json that match nothing — remove them: {never}")
 
 # --- one consistent case ------------------------------------------------------
 # Sentence case for every name and the coach's notes (Javier, 13 Sep 2026) —

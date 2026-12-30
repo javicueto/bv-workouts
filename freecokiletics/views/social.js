@@ -98,7 +98,7 @@
           '<div class="league__pts"><b>' + num(p.pts.total) + "</b><span>points</span></div></div>" +
         '<div class="league__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' +
           esc(t.next ? "Progress to " + t.next.name : "Top of La Liga") + '"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="league__meta"><span>' + esc(t.next ? num(t.next.min - p.pts.total) + " to " + t.next.name : "Top of La Liga") + "</span>" +
+        '<div class="league__meta"><span>' + esc(t.next ? num(t.next.min - p.pts.total) + " points to " + t.next.name : "Top of La Liga") + "</span>" +
           "<span>" + (p.pts.streak ? ICONS.fire + p.pts.streak + "-week streak" : "No streak yet") + "</span>" +
           "<span>" + p.pts.workouts + (p.pts.workouts === 1 ? " workout" : " workouts") + "</span></div>" +
         // Not while the name form is already showing at the top.
@@ -198,7 +198,9 @@
     return '<form class="card stack name-form" id="name-form"><p><b>' +
       (current ? "Change your name" : "What should your friends call you?") + "</b></p>" +
       '<div class="row"><input class="input grow" name="n" maxlength="30" required value="' + esc(current || "") +
-      '" aria-label="Your name" autocomplete="nickname"><button class="btn btn--primary" type="submit">Save</button></div></form>';
+      '" aria-label="Your name" autocomplete="nickname"><button class="btn btn--primary" type="submit">Save</button></div>' +
+      '<p class="dim field__hint">Up to 30 characters.</p>' +
+      (current ? '<button class="textlink name-form__cancel" type="button" data-name-cancel>Cancel</button>' : "") + "</form>";
   }
 
   // ---------------------------------------------------------------- screen
@@ -275,6 +277,8 @@
         renaming = true; draw();
         var inp = app.querySelector("#name-form input"); if (inp) inp.focus();
       });
+      var nc = app.querySelector("[data-name-cancel]");
+      if (nc) nc.addEventListener("click", function () { renaming = false; draw(); });
       var nf = app.querySelector("#name-form");
       if (nf) nf.addEventListener("submit", async function (ev) {
         ev.preventDefault();

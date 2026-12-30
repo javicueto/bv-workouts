@@ -44,12 +44,14 @@
     var ov = document.createElement("div");
     ov.className = "celebrate";
     var s = A.sessionByKey(result.key);
-    ov.innerHTML = '<div class="celebrate__inner">' +
-      '<div class="eyebrow">Workout done</div>' +
-      '<div class="celebrate__title">' + esc(s ? s.title : "Workout") + "</div>" +
-      '<p class="dim celebrate__meta">' + esc(minutes(result.duration || 0) + (result.sets ? " · " + result.sets + " sets" : "")) + "</p>" +
-      '<div class="celebrate__body" aria-live="polite"><p class="dim">Adding up your points…</p></div>' +
-      '<button class="btn btn--primary btn--big btn--block" type="button" data-done>Done</button></div>';
+    /* Laid out as the pause screen (Javier, 30 Dec 2026): what it is and how
+       long it took, the points as the big number, the workout's name, then
+       the breakdown and the level; Done at the bottom. */
+    var title = '<div class="celebrate__title">' + esc(s ? s.title : "Workout") + "</div>";
+    ov.innerHTML = '<div class="stageline"><span class="stageline__label">Workout done</span>' +
+        '<span class="stageline__side">' + esc(minutes(result.duration || 0) + (result.sets ? " · " + result.sets + " sets" : "")) + "</span></div>" +
+      '<div class="celebrate__body" aria-live="polite">' + title + '<p class="dim">Adding up your points…</p></div>' +
+      '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" type="button" data-done>Done</button></div>';
     var closing = false, release = UI.overlay(ov, "Workout done", close);
     UI.enter(ov, "rise");
     function close() { if (closing) return; closing = true; release(); UI.leave(ov, function () { ov.remove(); }); }
@@ -61,12 +63,13 @@
       var after = Points.compute(input.workouts, input.bests, today);
       var mine = after.byWorkout[result.workoutId];
       var body = ov.querySelector(".celebrate__body");
-      if (!mine) { body.innerHTML = '<p class="dim">Your points add up in Social.</p>'; return; }
+      if (!mine) { body.innerHTML = title + '<p class="dim">Your points add up in Social.</p>'; return; }
       var before = Points.compute(input.workouts.filter(function (w) { return w.id !== result.workoutId; }),
                                   input.bests.filter(function (b) { return b.workout_id !== result.workoutId; }), today);
       var t = after.tier, up = !input.partial && t.level > before.tier.level;
       body.innerHTML =
-        '<div class="celebrate__pts"><span data-count="' + mine.points + '">+0</span><small>points</small></div>' +
+        '<div class="timerface ' + (String(mine.points).length >= 4 ? "is-long" : "is-clock") + ' celebrate__pts"><div class="timerface__num" data-count="' + mine.points + '">+0</div><small>points</small></div>' +
+        title +
         '<ul class="celebrate__parts">' + mine.parts.map(partLine).join("") + "</ul>" +
         (input.partial
           ? '<p class="dim">Your level and the rest add up in Social when you’re back online.</p>'
@@ -76,7 +79,7 @@
               '<div class="league__status">' + (ICONS[t.icon] || "") + "<span>" + esc(t.name) + "</span></div>" +
               '<div class="league__bar"><i style="width:' + (up ? 0 : pct(before.total, t)) + '%"></i></div>' +
               '<div class="league__meta"><span>' + num(after.total) + " points</span><span>" +
-                esc(t.next ? num(t.next.min - after.total) + " to " + t.next.name : "Top of La Liga") + "</span></div>" +
+                esc(t.next ? num(t.next.min - after.total) + " points to " + t.next.name : "Top of La Liga") + "</span></div>" +
             "</div>");
       // The number counts up and the bar fills to where it is now.
       var el = body.querySelector("[data-count]"), target = mine.points, steps = 18, k = 0;
@@ -88,7 +91,7 @@
       if (bar) setTimeout(function () { bar.style.width = pct(after.total, t) + "%"; }, 120);
     }).catch(function () {
       if (closing) return;
-      ov.querySelector(".celebrate__body").innerHTML = '<p class="dim">Saved. Your points add up in Social.</p>';
+      ov.querySelector(".celebrate__body").innerHTML = title + '<p class="dim">Saved. Your points add up in Social.</p>';
     });
   };
 })();

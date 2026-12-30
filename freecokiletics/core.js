@@ -205,10 +205,35 @@ window.App = (function () {
      the checks a tired person at 10pm needs. */
   function timesFrom(dateStr, startStr, endStr) {
     if (!dateStr || !startStr || !endStr) return { error: "Fill in the date, start and end." };
-    var a = new Date(dateStr + "T" + startStr), b = new Date(dateStr + "T" + endStr);
+    var a = new Date(dateStr + "T" + startStr), b = new Date(dateStr + "T" + endStr), now = new Date();
+    if (isNaN(a) || isNaN(b)) return { error: "Fill in the date, start and end." };
+    // Past midnight (23:30 to 00:20): it ended the next day, when that makes a session of 6 hours or less.
+    if (b <= a && b.getTime() + 864e5 - a.getTime() <= 6 * 36e5) b = new Date(b.getTime() + 864e5);
     if (b <= a) return { error: "End has to be after start." };
-    if (a > new Date()) return { error: "That start time is in the future." };
+    if (a > now) return { error: "That start time is in the future." };
+    if (b > now) return { error: "That end time is in the future." };
+    // A mistyped year (1990, 0026) filed a workout where no screen could show it.
+    if (now - a > 366 * 864e5) return { error: "Check the date: it is more than a year back." };
     return { start: a.toISOString(), end: b.toISOString(), seconds: Math.round((b - a) / 1000) };
+  }
+  /* A typed weight or count, one rule for every box (runner, record, cardio):
+     digits with an optional decimal comma or point, nothing else. "abc",
+     "-5", "1e9" and "1.234,5" are not numbers and are left out (null), never
+     half-read; nobody loads more than 999. */
+  function kg(v) {
+    v = String(v == null ? "" : v).trim().replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(v)) return null;
+    return Math.min(999, Math.round(parseFloat(v) * 100) / 100);
+  }
+  function count(v) {
+    v = String(v == null ? "" : v).trim();
+    return /^\d+$/.test(v) ? Math.min(999, parseInt(v, 10)) : null;
+  }
+  // What to say when the network, not the app, is the problem ("Failed to fetch" is the browser's own wording).
+  function netMessage(err) {
+    var m = (err && err.message) || "";
+    if (!navigator.onLine) return "You’re offline.";
+    return !m || /failed to fetch|load failed|networkerror|network request/i.test(m) ? "Couldn’t reach the server." : m;
   }
 
   // ---------------------------------------------------------------- schedule
@@ -273,14 +298,24 @@ window.App = (function () {
   /* The two states of a workout, in the same words everywhere (Javier,
      29 Dec 2026): finished is "Done ✓", not finished is "Stopped early". */
   var DONE = "Done ✓", STOPPED = "Stopped early";
+  // Is this workout the session in progress on this phone?
+  function running(id) { var p = window.Runner && Runner.pending(); return !!(p && p.workoutId === id); }
+  /* Deleting a workout that is still running ends the session too. Resumed
+     after its row was deleted, every set it logged was refused by the server
+     and lost, with the end screen saying "15 sets". */
+  function deleteWorkout(id) {
+    if (running(id)) Runner.forget();
+    return Store.deleteWorkout(id);
+  }
   /* A WOD's score as text, from the workout's `score` (db/012): the burpee
      AMRAP's burpees set by set, an AMRAP's rounds + reps. "" when there is none. */
   function scoreText(b, score) {
     var sc = score && b && score[b.letter];
     if (!sc || !sc.length || !b.score) return "";
     return b.score.kind === "rounds_reps"
-      ? sc.map(function (x) { return (x.rounds || 0) + " rounds + " + (x.reps || 0) + " reps"; }).join(" · ")
-      : sc.map(function (x) { return x.reps != null ? x.reps : "–"; }).join(" · ") + " " + String(b.score.label || "reps").toLowerCase();
+      ? sc.map(function (x) { return ((x && x.rounds) || 0) + " rounds + " + ((x && x.reps) || 0) + " reps"; }).join(" · ")
+      // A set never reached is a dash (older saves hold a null there).
+      : sc.map(function (x) { return x && x.reps != null ? x.reps : "–"; }).join(" · ") + " " + String(b.score.label || "reps").toLowerCase();
   }
   // A whole session's score: its WOD block's.
   function sessionScore(s, score) {
@@ -431,10 +466,10 @@ window.App = (function () {
       '</span><button class="btn btn--quiet btn--sm" type="button" id="retry">Retry</button></div>';
   }
   function loadError(err) {
-    var msg = !navigator.onLine ? "You’re offline." : ((err && err.message) || "Couldn’t reach the server.");
+    var msg = netMessage(err);
     return '<div class="card stack load-error" role="alert"><p><b>Couldn’t load this.</b></p>' +
       '<p class="dim">' + esc(msg) + "</p>" +
-      '<button class="btn btn--primary" type="button" id="retry">Try again</button></div>';
+      '<button class="btn btn--primary btn--block" type="button" id="retry">Try again</button></div>';
   }
   function bindRetry(retry) {
     var b = document.getElementById("retry");
@@ -508,7 +543,7 @@ window.App = (function () {
     ticket: ticket, stale: stale,
     previewUrl: previewUrl, repsLabel: repsLabel, restLabel: restLabel, restHTML: restHTML, blockCount: blockCount,
     dur: dur, durHTML: durHTML, cueHTML: cueHTML, cueText: cueText,
-    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, scoreText: scoreText, sessionScore: sessionScore,
+    fmt: fmt, fmtRange: fmtRange, dateVal: dateVal, timeVal: timeVal, hhmm: hhmm, minutes: minutes, weekLabel: weekLabel, coachNote: coachNote, sessionKind: sessionKind, DONE: DONE, STOPPED: STOPPED, running: running, deleteWorkout: deleteWorkout, kg: kg, count: count, netMessage: netMessage, scoreText: scoreText, sessionScore: sessionScore,
     dayDate: dayDate, today: today, isoDate: isoDate, mondayOf: mondayOf, nextMonday: nextMonday, timesFrom: timesFrom,
     weekFor: weekFor, sessionsFor: sessionsFor, sessionByKey: sessionByKey, isCardio: isCardio, estimateShort: estimateShort, estimateLong: estimateLong, intensityHTML: intensityHTML, cardioWeek: cardioWeek, fileWeek: fileWeek, sessionKicker: sessionKicker, CATCH_UP_WEEKS: CATCH_UP_WEEKS, sessionTitle: sessionTitle,
     intervalsLabel: intervalsLabel,

@@ -49,6 +49,7 @@
   }).observe(app, { childList: true });
 
   async function route() {
+    UI.dismissAll();              // no dialog or layer of the last screen stays over this one
     S.prevHash = S.curHash; S.curHash = location.hash || "#/";
     pendingMove = moveFor(S.prevHash, S.curHash); pendingAt = Date.now();
     if (!Store.configured()) { A.renderSetup(); return; }

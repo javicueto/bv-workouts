@@ -135,17 +135,18 @@
         '<span class="ride-mode__text"><b>' + title + "</b><span>" + body + "</span></span></label>";
     }
     app.innerHTML = topbar(null, "#/view/" + key) +
-      '<div class="stack">' +
+      '<div class="ride-start">' +
         '<div class="eyebrow">' + esc(s.wod.format) + "</div><h1>" + esc(s.title) + "</h1>" +
         profileHTML(s) +
         '<fieldset class="ride-modes"><legend class="eyebrow">Sound</legend>' +
           modeOption("background", "Keep going in the background", "Works with the WHOOP app open or the phone locked. Pauses your music.") +
           modeOption("mix", "Mix with my music", "Your music keeps playing. Keep Cokiletics on screen.") +
         "</fieldset>" +
-        '<p class="dim ride-load" id="rload" role="status">Loading the ride…</p>' +
+        // The buttons at the bottom, where every other start screen has them.
+        '<div class="stagefoot"><p class="dim ride-load" id="rload" role="status">Loading the ride…</p>' +
         (saved ? '<button class="btn btn--primary btn--big btn--block" type="button" id="rresume" disabled>Resume at ' + mmss(saved.t) + "</button>" : "") +
         '<button class="btn ' + (saved ? "btn--ghost" : "btn--primary btn--big") + ' btn--block" type="button" id="rstart" disabled>' +
-          (saved ? "Start from the beginning" : "Start ride") + "</button>" +
+          (saved ? "Start from the beginning" : "Start ride") + "</button></div>" +
       "</div>";
     var blob;
     try { blob = await trackBlob(s); }
@@ -207,21 +208,23 @@
         '<span class="head-clock" id="rclock" role="timer" aria-label="Time in this ride">0:00</span>' +
       "</div>" +
       profileHTML(s) +
+      /* Left-aligned, as every timed screen (Javier, 30 Dec 2026): the terrain
+         and the zone on one line, the position as the big word, the two
+         figures to match on the console, then the time left in this part. */
       '<section class="ride__now">' +
+        '<div class="stageline"><span class="stageline__label" id="rter"></span><span class="stageline__side ride__zone" id="rzone"></span></div>' +
         '<div class="ride__pos" id="rpos"></div>' +
-        '<div class="ride__terrain" id="rter"></div>' +
         '<div class="ride__nums">' +
           '<div class="ride__num"><span class="ride__k">Resistance</span><b id="rres"></b></div>' +
           '<div class="ride__num"><span class="ride__k">Cadence</span><b id="rrpm"></b><small>RPM</small></div>' +
         "</div>" +
-        '<div class="ride__zone" id="rzone"></div>' +
         '<div class="timerface timerface--ride"><div class="timerface__num" id="rleft" role="timer" aria-label="Time left in this part"></div>' + UI.timerBar("rarc") + '</div>' +
       "</section>" +
       '<p class="ride__next" id="rnext"></p>' +
       '<p class="ride__note faint">' + (cur.mode === "background"
         ? "Background sound: keeps going with WHOOP open or the phone locked."
         : "Mixing with your music: keep Cokiletics on screen.") + "</p>" +
-      '<button class="btn btn--quiet btn--block" type="button" id="rend">End ride</button>' +
+      '<div class="stagefoot"><button class="btn btn--ghost btn--sm btn--block" type="button" id="rend">End ride</button></div>' +
     "</div>";
     cur.C = C;
     document.getElementById("rpause").addEventListener("click", function () {
@@ -306,10 +309,14 @@
     if (!cur || cur.finished) return;
     var s = cur.s;
     clearInterval(cur.tick);
-    app.innerHTML = '<div class="ride ride--done"><section class="rest">' +
-      '<div class="eyebrow">Ride done</div><h1>' + esc(s.title) + "</h1>" +
-      '<p class="dim">' + A.minutes(s.ride.seconds) + " · " + zoneText(s.ride.zone).toLowerCase() + "</p>" +
-      '<button class="btn btn--primary btn--big btn--block" type="button" id="rsave">Save & finish</button>' +
+    var total = mmss(s.ride.seconds);
+    app.innerHTML = '<div class="ride"><section class="finish"><div class="stage">' +
+        '<div class="stageline"><span class="stageline__label">Ride done</span>' +
+          '<span class="stageline__side">' + esc(zoneText(s.ride.zone)) + "</span></div>" +
+        '<div class="timerface' + (total.length >= 5 ? " is-long" : " is-clock") + '"><div class="timerface__num">' + total + "</div></div>" +
+        '<h1 class="finish__title">' + esc(s.title) + "</h1>" +
+      "</div>" +
+      '<div class="stagefoot"><button class="btn btn--primary btn--big btn--block" type="button" id="rsave">Save & finish</button></div>' +
       "</section></div>";
     document.getElementById("rsave").addEventListener("click", save);
   }

@@ -239,9 +239,10 @@ main {
 
 .pager a, .pager span {
   display: inline-flex; align-items: center;
+  min-height: var(--tap);            /* 44px to tap, as every control in the app */
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line-strong);
-  font-size: 14px; font-weight: 550;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   text-decoration: none;
   background: var(--bg-raised);
 }
@@ -301,14 +302,16 @@ main {
 .info {
   margin: 0 0 var(--space-5);
   padding: var(--space-4);
-  background: var(--bg-sunken);
-  border-left: 3px solid var(--accent);
+  background: var(--bg-sunken);   /* a plain darker box with a label, never a stripe (as the app's coach note) */
   white-space: pre-wrap; /* the coach's line breaks carry the reps */
   font-size: 15px; line-height: 1.6;
   color: var(--text);
 }
 
-.section--warmup .info { border-left-color: var(--cool); }
+.info__label {
+  display: block; margin-bottom: var(--space-1);
+  font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-dim);
+}
 
 /* ----------------------------------------------------------------- video */
 
@@ -419,52 +422,56 @@ body.is-locked .topbar,
 body.is-locked main,
 body.is-locked .foot { display: none; }
 
+/* Left-aligned from the top, like the app's sign-in (30 Dec 2026): the mark,
+   the name in the display face, a labelled field, one full-width button. */
 .lock {
-  position: fixed; inset: 0; z-index: 100;
-  display: grid; place-items: center;
-  padding: var(--space-6);
+  position: fixed; inset: 0; z-index: 100; overflow-y: auto;
+  display: flex; justify-content: center;
+  padding: var(--group) var(--edge);
   background: var(--bg);
 }
 
 .lock__box {
-  width: 100%; max-width: 340px;
-  display: grid; gap: var(--space-4);
-  text-align: center;
+  width: 100%; max-width: 420px; align-self: start;
+  display: grid; gap: var(--item);
 }
 
 .lock__mark {
   width: 20px; height: 20px;
-  margin: 0 auto var(--space-2);
+  margin: 6px 0 var(--group) 6px;
   background: var(--accent);
   box-shadow: 0 0 0 6px var(--accent-soft);
 }
 
 .lock__title {
   margin: 0;
-  font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-family: var(--font-display); font-size: 32px; font-weight: 800;
+  line-height: 1; text-transform: uppercase; letter-spacing: .01em;
 }
 
-.lock__hint { margin: 0; font-size: 14px; color: var(--text-dim); }
+.lock__hint { margin: 0; font-size: 16px; color: var(--text-dim); }
+
+.lock__field { display: grid; gap: var(--tight); margin-top: var(--tight); }
+.lock__label { font-size: 14px; font-weight: 600; color: var(--text-dim); }
 
 .lock__input {
-  width: 100%;
-  padding: var(--space-4);
+  width: 100%; min-height: 52px;
+  padding: 0 var(--edge);
   font: inherit; font-size: 16px; /* 16px stops iOS zooming on focus */
-  text-align: center;
   color: var(--text);
-  background: var(--bg-raised);
+  background: var(--bg-sunken);
   border: 1px solid var(--line-strong);
 }
 
 .lock__input:focus { border-color: var(--accent); }
 
 .lock__btn {
-  padding: var(--space-4);
-  font: inherit; font-size: 16px; font-weight: 650;
+  min-height: 52px; padding: 0 var(--edge);
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
   color: var(--accent-ink);
   background: var(--accent);
-  border: 0; 
+  border: 0;
   cursor: pointer;
 }
 

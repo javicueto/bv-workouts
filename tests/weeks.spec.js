@@ -70,6 +70,7 @@ test("Home does not show a deleted workout as done", async ({ app, page }) => {
   await expect(page.locator(".day-card").first()).toContainText("Done ✓");
   await page.locator(".day-card").first().locator(".day-card__main").click();
   await page.getByRole("button", { name: "Delete this workout" }).click();
+  await page.waitForTimeout(450);        // a dialog ignores a tap within 400 ms of the one that opened it (double taps)
   await page.locator(".sheet").getByRole("button").last().click();
   await app.synced();
   // The server stops answering: Home must not fall back on what it knew before the delete.

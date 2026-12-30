@@ -188,8 +188,10 @@
 
     if (pendingRun) {
       html += '<div class="card card--tap resume-card" id="resume"><div class="eyebrow">In progress</div>' +
-        '<h2>' + esc(pendingRun.title) + '</h2><p class="dim">Started ' + A.hhmm(pendingRun.startedAt) +
-        ' · step ' + (pendingRun.i + 1) + "/" + pendingRun.steps.length + "</p>" +
+        // The day too, when it was not today: "Started 21:01" alone read as today's.
+        '<h2>' + esc(pendingRun.title) + '</h2><p class="dim">Started ' +
+          (A.isoDate(new Date(pendingRun.startedAt)) === A.isoDate(A.today()) ? "" : A.dayDate(pendingRun.startedAt) + " at ") + A.hhmm(pendingRun.startedAt) +
+        " · " + esc(Runner.place(pendingRun)) + "</p>" +
         '<div class="row" style="margin-top:var(--space-4)"><button class="btn btn--primary grow" id="resume-go">Resume</button>' +
         '<button class="btn btn--ghost" id="resume-drop">Discard</button></div></div>';
     }
@@ -267,7 +269,7 @@
       if (pendingRun) {
         document.getElementById("resume-go").addEventListener("click", function () { location.hash = "#/run/" + pendingRun.key + "?resume=1"; });
         document.getElementById("resume-drop").addEventListener("click", function () {
-          UI.confirm({ title: "Discard this session?", body: "Anything you logged in it is deleted too.",
+          UI.confirm({ title: "Discard this workout?", body: "Anything you logged in it is deleted too.",
                        confirm: "Discard", cancel: "Keep it", danger: true })
             .then(function (ok) { if (ok) { Runner.abandon(); A.route(); } });
         });

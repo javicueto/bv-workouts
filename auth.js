@@ -55,8 +55,8 @@ window.TCAuth = (function () {
         '<span class="lock__mark"></span>' +
         '<h1 class="lock__title">' + (document.title || '') + '</h1>' +
         '<p class="lock__hint">' + t.hint + '</p>' +
-        '<input class="lock__input" type="password" name="pw" aria-label="' + t.label + '" ' +
-          'autocomplete="current-password" autofocus>' +
+        '<label class="lock__field"><span class="lock__label">' + t.label + '</span>' +
+          '<input class="lock__input" type="password" name="pw" autocomplete="current-password" autofocus></label>' +
         '<button class="lock__btn" type="submit">' + t.open + '</button>' +
         '<p class="lock__error" role="alert" hidden>' + t.wrong + '</p>' +
       '</form>';
