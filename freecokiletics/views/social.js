@@ -91,7 +91,7 @@
       var t = p.pts.tier, mine = p.id === ctx.me, name = ownName(ctx, p.id);
       var pct = t.next ? Math.round((p.pts.total - t.min) / (t.next.min - t.min) * 100) : 100;
       return '<div class="card league__card' + (mine ? " league__card--me" : "") + '">' +
-        '<div class="league__top"><span class="avatar' + (mine ? " avatar--me" : "") + '" aria-hidden="true">' + esc(initial(name)) + "</span>" +
+        '<div class="league__top">' + avatar(ctx, p.id) +
           // "· you" only next to a real name: "You · you" says it twice.
           '<div class="grow"><div class="league__name">' + esc(name) + (mine && ctx.names[p.id] ? ' <span class="faint">· you</span>' : "") + "</div>" +
           // "Level 2 of 10": where on the ladder, which a player's name alone doesn't say (Javier, 18 Sep 2026).
@@ -111,9 +111,8 @@
 
   // ---------------------------------------------------------------- feed
   /* A post (Javier, 30 Dec 2026: "the posting doesn't look very clear", then
-     "the added comment is kind of lost"). Not a box: a hairline and space set
-     posts apart. Top to bottom: who and when; what happened, as the one big
-     line; a workout's three figures and its weights; the reactions; the
+     "the added comment is kind of lost"). Top to bottom: who and when; what
+     happened, as the one big line; a workout's line of figures and its weights; the reactions; the
      comments, each in its own block under a count; the field to add one. */
   function weightRows(ctx, w) {
     var rows = ctx.setsBy[w.id] || [], order = [], by = {}, label = {};
@@ -187,7 +186,7 @@
     // A box per post (Javier, 30 Dec 2026: "more compact, clearer separation between posts").
     return '<article class="post card">' +
       '<div class="post__who">' + avatar(ctx, it.owner, true) +
-        '<div class="post__by"><b class="post__name">' + esc(nameOf(ctx, it.owner)) + "</b>" +
+        '<div class="post__by grow"><b class="post__name">' + esc(nameOf(ctx, it.owner)) + "</b>" +
           '<span class="post__when">' + esc(when(it.at)) + "</span></div>" +
         (h.tag ? '<span class="badge badge--good">' + h.tag + "</span>"
           // A workout's points are in its line of figures; anything else carries them here.

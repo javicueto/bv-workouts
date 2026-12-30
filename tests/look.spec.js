@@ -13,6 +13,7 @@ async function jumpTo(app, page, key, pick) {
   await app.go("#/run/" + key + "?resume=1");
   for (let i = 0; i < 3; i++) await page.clock.runFor(1000);
 }
+const fontSize = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
 const box = (loc) => loc.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; });
 
 test("a round shows its rounds as squares: done ticked, the current one numbered", async ({ app, page }) => {
@@ -30,8 +31,7 @@ test("a round card is picture first, with the reps the biggest thing under it", 
   const pic = await box(card.locator(".ex-card__pic")), bar = await box(card.locator(".ex-card__body")), whole = await box(card);
   expect(pic.bottom).toBeLessThanOrEqual(bar.top + 1);                 // the picture sits above the bar
   expect(pic.width).toBeGreaterThan(whole.width - 4);                  // edge to edge
-  const size = (sel) => card.locator(sel).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(await size(".ex-card__target")).toBeGreaterThan(2 * (await size(".ex-card__name")));
+  expect(await fontSize(card.locator(".ex-card__target"))).toBeGreaterThan(2 * (await fontSize(card.locator(".ex-card__name"))));
   // The two cards of a round show pictures of the same size.
   const heights = await page.locator(".ex-card__pic").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
   expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
@@ -246,8 +246,7 @@ test("a Social post says who, what and its figures, and a comment stands in its 
   } });
   // In the league the name leads and the level is the quieter line under it.
   const lead = page.locator(".league__card").first();
-  const px = (sel) => lead.locator(sel).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(await px(".league__name")).toBeGreaterThan(await px(".league__status"));
+  expect(await fontSize(lead.locator(".league__name"))).toBeGreaterThan(await fontSize(lead.locator(".league__status")));
   if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/social_after.png", fullPage: true });
   const post = page.locator(".post", { has: page.locator('[data-key="' + key + '"]') }).first();
   await expect(post.locator(".post__title")).toHaveText("Workout 6.1");
