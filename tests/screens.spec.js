@@ -118,6 +118,7 @@ test("starting a session while another is paused asks first, and Resume keeps it
   await page.locator(".day-card").first().getByRole("link", { name: "Start" }).click();   // 6.1, a different session
   const sheet = page.locator(".sheet");
   await expect(sheet).toContainText("Workout 6.2 is in progress");
+  await page.waitForTimeout(450);        // a dialog ignores a tap within 400 ms of the one that opened it (double taps)
   await sheet.getByRole("button", { name: "Resume Workout 6.2" }).click();
   await expect(page.locator(".runner .head-title")).toHaveText("Workout 6.2");
   expect(await page.evaluate(() => Runner.current().i)).toBe(1);              // where it was left
