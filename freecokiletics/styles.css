@@ -50,7 +50,7 @@ body.is-resting::before { background: var(--rest); }
 /* Motion off: the shared rule collapses everything; the rest ring's sweep
    carries MEANING (it IS the countdown), so it is put back. */
 @media (prefers-reduced-motion: reduce) {
-  .rest__ring .arc { transition-duration: .95s !important; }
+  .rest__ring .arc { transition-duration: .95s, .01ms !important; }
 }
 
 * { box-sizing: border-box; }
@@ -583,11 +583,21 @@ body.is-lastintro { background: var(--danger); }
   gap: var(--space-5); text-align: center;
 }
 .rest__ring { position: relative; width: min(72vw, 300px); aspect-ratio: 1; }
-.rest__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rest__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .rest__ring circle { fill: none; stroke-width: 10; }
 .rest__ring .track { stroke: var(--line); }
-.rest__ring .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .95s linear; }
-.rest__ring .arc.final { stroke: var(--rest-arc-final); }
+.rest__ring .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .95s linear, stroke-width var(--dur-enter) var(--ease-enter); }
+/* What every ring timer shows at its moments (ui.js timerCue): the arc is
+   thicker for the last 10 sec — and changes colour on the rest blue — and
+   "Halfway" sits under the number for three seconds. Inside the ring, so
+   neither costs the screen any height. */
+.rest__ring.is-last10 .arc { stroke-width: 14; }
+.rest__mark {
+  position: absolute; left: 0; right: 0; bottom: 24%; text-align: center; pointer-events: none;
+  font-size: var(--fs-micro); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  opacity: 0; transition: opacity var(--dur-leave) var(--ease-enter);
+}
+.rest__mark.is-on { opacity: 1; }
 .rest__time {
   position: absolute; inset: 0; display: grid; place-items: center;
   font-size: clamp(64px, 23vw, 104px); font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums;
@@ -680,7 +690,7 @@ body.is-resting { background: var(--rest); color: var(--rest-ink); color-scheme:
    "after that" details, Leave this session?) sits outside it and keeps its
    own colours. Unscoped, it took white text and a white button, unreadable
    on the light theme's sheet. */
-body.is-resting .runner :is(.dim, .faint, .thumb__name, .rest__after-label) { color: var(--rest-ink-dim); }
+body.is-resting .runner :is(.dim, .faint, .head-sub, .thumb__name, .rest__after-label) { color: var(--rest-ink-dim); }
 body.is-resting .runner :is(.eyebrow, .thumb__name b) { color: var(--rest-ink); }
 body.is-resting .runner .rest__after { border-color: var(--rest-line-strong); }
 body.is-resting .runner .progress i { background: var(--rest-line); }
@@ -688,7 +698,7 @@ body.is-resting .runner .progress i.done, body.is-resting .runner .progress i.no
 body.is-resting .runner .progress__line { color: var(--rest-ink-dim); }
 body.is-resting .runner .rest__ring .track { stroke: var(--rest-line); }
 body.is-resting .runner .rest__ring .arc { stroke: var(--rest-ink); }
-body.is-resting .runner .rest__ring .arc.final { stroke: var(--rest-arc-final); }   /* last 10 s */
+body.is-resting .runner .rest__ring.is-last10 .arc { stroke: var(--rest-arc-final); }   /* last 10 s */
 body.is-resting .runner :is(.btn--ghost, .btn--quiet) { border-color: var(--rest-line-strong); }
 body.is-resting .runner .btn--ghost { color: var(--rest-ink); }
 body.is-resting .runner .btn--primary { background: var(--rest-ink); color: var(--rest); border-color: var(--rest-ink); }  /* blue+white is 5.96:1 — fine */

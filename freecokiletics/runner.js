@@ -1067,7 +1067,7 @@ window.Runner = (function () {
       hp.textContent = "Hold";
       actions('<button class="btn btn--ghost" data-h="stop">Stop</button>');
       countdown = new Countdown(total, { endSound: Sound.done,
-        onTick: function (l, t) { ht.textContent = String(l); arc.style.strokeDashoffset = String(C * (1 - l / t)); },
+        onTick: function (l, t) { ht.textContent = String(l); arc.style.strokeDashoffset = String(C * (1 - l / t)); UI.timerCue(ht, "work", t, l); },
         onDone: function () {
           countdown = null; ov.classList.remove("is-holding"); ov.classList.add("is-done");
           if (side < sides) {
@@ -1097,8 +1097,7 @@ window.Runner = (function () {
       onTick: function (l, total) {
         t.textContent = restClock(l);
         arc.style.strokeDashoffset = String(C * (1 - l / total));
-        arc.classList.toggle("final", l <= 10);          // off again after "+30 sec"
-        if (l <= 3 && l > 0) UI.bump(t);                 // the last three, with the beeps
+        UI.timerCue(t, "rest", total, l);                // halfway, 10 sec left, 3 · 2 · 1
       },
       onDone: function () { Sound.go(); go(1); },        // the next round starts
     }, from);
@@ -1279,10 +1278,10 @@ window.Runner = (function () {
           else if (p.cycle === cycles - 1) Sound.bells(2);
           else Sound.go();
         },
-        onTick: function (l, total) {
+        onTick: function (l, total, p) {
           t.textContent = String(l);
           arc.style.strokeDashoffset = String(C * (1 - l / total));
-          if (l <= 3 && l > 0) UI.bump(t);
+          UI.timerCue(t, p.kind, total, l);
         },
         onDone: function () { setResting(false); blockJingle(); go(1); },
       }, from);
@@ -1445,11 +1444,11 @@ window.Runner = (function () {
       startCue: function (p, ix) { if (ix > 0 || step.autostart) cue(p); },
       /* The sounds inside a phase are the Countdown's one rule (timer.js):
          3 · 2 · 1, halfway from 20 sec, the double beep at 10 sec left. */
-      onTick: function (l, total) {
+      onTick: function (l, total, p) {
         var t = document.getElementById("t");
         t.textContent = restClock(l);
         document.getElementById("tarc").style.strokeDashoffset = String(C * (1 - l / total));
-        if (l <= 3 && l > 0) UI.bump(t);
+        UI.timerCue(t, p.kind, total, l);
       },
       onDone: function () { complete(); },
     }, from);

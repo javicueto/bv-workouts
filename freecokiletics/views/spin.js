@@ -265,6 +265,9 @@
       cur.lastIx = ix;
     }
     el("rleft").textContent = mmss(left);
+    // Halfway, 10 sec left, 3 · 2 · 1 on screen, as on every timer (UI.timerCue).
+    var whole = Math.ceil(left);
+    if (whole !== cur.lastLeft) { cur.lastLeft = whole; UI.timerCue(el("rleft"), "work", seg.seconds, whole); }
     el("rarc").style.strokeDashoffset = String(cur.C * (1 - left / seg.seconds));
     el("rclock").textContent = mmss(rideT);
     el("rmark").style.left = (100 * rideT / s.ride.seconds) + "%";

@@ -75,3 +75,72 @@ test("a Tabata's ready screen has a way back", async ({ app, page }) => {
   await page.clock.fastForward(1000);
   expect(await page.evaluate(() => Runner.current().i)).toBeLessThan(at);
 });
+
+// What the EYES get at a clock's three moments, the same on every ring timer
+// (ui.js timerCue; Javier, 30 Dec 2026).
+async function ringState(page) {
+  return page.evaluate(() => {
+    const num = document.querySelector('.runner [role="timer"].rest__time, .hold-screen [role="timer"]');
+    const ring = num.closest(".rest__ring"), mark = ring.querySelector(".rest__mark");
+    return {
+      left: num.textContent.split(":").reduce((a, x) => a * 60 + Number(x), 0),
+      halfway: !!mark && getComputedStyle(mark).opacity === "1",
+      thick: parseFloat(getComputedStyle(ring.querySelector(".arc")).strokeWidth) > 10,
+      bumped: num.classList.contains("m-bump"), ringBumped: ring.classList.contains("m-bump"),
+    };
+  });
+}
+async function watch(page, seconds) {
+  // The test's clock is stepped by hand, so a fade would be read half way
+  // through: without transitions the computed values are what the eye ends on.
+  await page.addStyleTag({ content: ".rest__mark, .rest__ring .arc { transition: none !important; }" });
+  // Looked at five times a second: a settle lasts 700 ms and must not be missed.
+  const seen = [];
+  for (let i = 0; i < seconds * 5; i++) {
+    await page.clock.runFor(200);
+    const s = await ringState(page).catch(() => null);
+    if (!s) continue;
+    const last = seen[seen.length - 1];
+    if (last && last.left === s.left) for (const k of ["halfway", "thick", "bumped", "ringBumped"]) last[k] = last[k] || s[k];
+    else seen.push(s);
+  }
+  return seen;
+}
+function expectCues(seen, total) {
+  const half = Math.round(total / 2), at = (l) => seen.find((s) => s.left === l);
+  expect(at(half), "seen at halfway").toBeTruthy();
+  expect(at(half).halfway, "says Halfway at the middle").toBe(true);
+  expect(at(half).ringBumped, "the ring settles at the middle").toBe(true);
+  expect(at(half + 2).halfway, "not before the middle").toBe(false);
+  expect(at(10).thick, "thicker arc from 10 sec left").toBe(true);
+  if (half > 12) { expect(at(12).thick, "not before 10 sec left").toBe(false); expect(at(10).ringBumped, "the ring settles at 10 sec left").toBe(true); }
+  for (const l of [3, 2, 1]) expect(at(l).bumped, "the number settles at " + l).toBe(true);
+}
+
+test("a rest shows halfway, 10 sec left and 3 · 2 · 1", async ({ app, page }) => {
+  await jumpTo(app, page, "6.1", 's.kind === "rest" && s.seconds >= 30');
+  await page.locator("#t").waitFor();
+  const total = await page.evaluate(() => Runner.current().steps[Runner.current().i].seconds);
+  expectCues(await watch(page, total - 1), total);
+});
+
+test("the line under the session name is readable on the rest blue", async ({ app, page }) => {
+  await jumpTo(app, page, "6.1", 's.kind === "rest" && s.seconds >= 30');
+  await page.locator("#t").waitFor();
+  const same = await page.evaluate(() => getComputedStyle(document.querySelector(".head-sub")).color === getComputedStyle(document.querySelector(".progress__line")).color);
+  expect(same, "the rest-mode ink, not the page's dim grey").toBe(true);
+});
+
+test("a Tabata interval shows halfway, the last 10 sec and 3 · 2 · 1", async ({ app, page }) => {
+  await jumpTo(app, page, "1.2", 's.kind === "tabata"');
+  await page.getByRole("button", { name: /start tabata/i }).click();
+  await page.clock.fastForward(5000);
+  expectCues(await watch(page, 24), 20);
+});
+
+test("a cardio part shows halfway, 10 sec left and 3 · 2 · 1", async ({ app, page }) => {
+  await jumpTo(app, page, "cardio-puyol", 's.kind === "intervals" && s.format === "amrap"');
+  await page.locator("#ivstart").click();
+  await page.clock.fastForward(5000);
+  expectCues(await watch(page, 244), 240);
+});

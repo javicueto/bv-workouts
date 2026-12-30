@@ -157,6 +157,33 @@ window.UI = (function () {
     setTimeout(function () { el.classList.remove("m-bump", "m-bump-block"); }, 700);
   }
 
+  /* What a running clock SHOWS at its three moments — the eyes' half of the
+     one cue rule (Countdown.cueFor in timer.js is the ears' half, and decides
+     the seconds for both). Every ring timer calls this once a second: rest,
+     hold, Tabata, cardio parts, spin ride parts (Javier, 30 Dec 2026: "all
+     timers have the visual cues at the middle, 10 sec and 3-2-1").
+       halfway      the ring settles once and says "Halfway" for three seconds
+       10 sec left  the ring settles once; its arc stays thicker to the end
+       3 · 2 · 1    the number settles on each second
+     The two states are worked out from the time alone, never remembered, so
+     "+30 sec", a pause or a clock picked up again can't leave one stuck on. */
+  function timerCue(num, kind, total, l) {
+    var ring = num && num.closest(".rest__ring");
+    if (!ring) return;
+    var half = Math.round(total / 2), running = l > 0;
+    var mark = ring.querySelector(".rest__mark");
+    if (!mark) {
+      mark = document.createElement("span");
+      mark.className = "rest__mark"; mark.setAttribute("aria-hidden", "true"); mark.textContent = "Halfway";
+      ring.appendChild(mark);
+    }
+    mark.classList.toggle("is-on", running && total >= 20 && l <= half && l > half - 3);
+    ring.classList.toggle("is-last10", running && total > 13 && l <= 10);
+    var cue = running ? window.Countdown.cueFor(kind, total, l) : null;
+    if (cue === "count") bump(num);
+    else if (cue) bump(ring);
+  }
+
   function zoomImage(src, name, youtubeId) {
     var ov = document.createElement("div");
     ov.className = "zoom";
@@ -315,5 +342,5 @@ window.UI = (function () {
   }
 
   return { esc: esc, confirm: confirm, info: info, toast: toast, announce: announce, overlay: overlay, zoomImage: zoomImage, enter: enter, leave: leave, bump: bump,
-           swipePages: swipePages };
+           swipePages: swipePages, timerCue: timerCue };
 })();
