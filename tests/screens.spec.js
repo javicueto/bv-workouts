@@ -11,8 +11,8 @@ test("History lists finished workouts with the app's own date format", async ({ 
   await expect(rows).toHaveCount(2);
   // "Mon 28 Dec ’26": weekday, day, month, two-digit year — never the phone's own format.
   await expect(page.locator(".card--tap", { hasText: "Workout 6.1" })).toContainText(/[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} ’\d\d/);
-  // Only the unfinished one carries a badge, in the same words as its record.
-  await expect(page.locator(".card--tap", { hasText: "Workout 6.1" }).locator(".badge")).toHaveCount(0);
+  // Each row says its state in words, the same words as its record.
+  await expect(page.locator(".card--tap", { hasText: "Workout 6.1" }).locator(".badge")).toHaveText("Done ✓");
   await expect(page.locator(".card--tap", { hasText: "Workout 6.2" }).locator(".badge")).toHaveText("Stopped early");
 });
 

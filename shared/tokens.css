@@ -20,7 +20,7 @@
   color-scheme: dark;
 
   /* 4pt scale */
-  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
   --space-12: 48px; --space-16: 64px; --space-20: 80px;
 
@@ -65,11 +65,11 @@
   --good-soft:   #4dd48a1f;
   --good-line:   #4dd48a55;
   --danger:      #ff6b6b;
-  --danger-text: #ff8c8c;     /* form errors — readable on the dark ground */
+  --danger-text: #ff8c8c; /* form errors — readable on the dark ground */
   --shadow:      #000a;
-  --scrim:       #0008;     /* the veil behind a dialog */
-  --media-bg:    #000;      /* behind a preview or video while it loads: black in both themes */
-  --ui-bg:       #141110;     /* the phone's status bar — MUST equal --bg */
+  --scrim:       #0008; /* the veil behind a dialog */
+  --media-bg:    #000; /* behind a preview or video while it loads: black in both themes */
+  --ui-bg:       #141110; /* the phone's status bar — MUST equal --bg */
 
   /* Type scale (29 Dec 2026): the app had 32 sizes; these seven carry all
      text. --fs-micro is ONLY for short uppercase tags and the names under
@@ -77,15 +77,22 @@
      numerals (countdowns, points) stay one-off clamps where they are used.
      An input needs --fs-md or more, or iOS zooms on focus. */
   --fs-micro: 11px;
-  --fs-xs: 12px;  --fs-sm: 14px;  --fs-md: 16px;  --fs-lg: 18px;
-  --fs-xl: 22px;  --fs-2xl: 26px; --fs-3xl: 32px;
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 18px;
+  --fs-xl: 22px; --fs-2xl: 26px; --fs-3xl: 32px;
 
-  --radius:    16px;
-  --radius-sm: 10px;
   /* The smallest thing a thumb can be expected to hit (Apple HIG, WCAG 2.5.5).
      Where the VISUAL must stay smaller, grow the hit area with an ::after —
      never shrink this. */
   --tap: 44px;
+  /* ONE spacing scale by job, both sites (Javier, 30 Dec 2026: "review all margin
+     and spacing, there are some inconsistencies"). New rules name the job, not the size:
+     --edge   the screen's sides and top; inside a box, left and right
+     --group  between the groups of a screen (header / content / buttons), under the buttons
+     --item   between things in a group (card to card, a picture and its name)
+     --tight  between a label and what it labels; between controls
+     --hair   between two lines of one text block */
+  --edge: var(--space-4); --group: var(--space-6); --item: var(--space-3);
+  --tight: var(--space-2); --hair: var(--space-1);
 
   /* Named easings — never the browser's `ease`, and never a bounce or an
      overshoot on UI. A var() that does not exist falls back to linear in
@@ -102,7 +109,7 @@
   --dur-leave: 180ms;
   --dur-enter: 320ms;
   --move-page: 16%;
-  --move-step: 10%;      /* inside a session: less travel, the screens are dense */
+  --move-step: 10%; /* inside a session: less travel, the screens are dense */
   --move-layer: 24px;
   /* Arrivals use this, not --ease-out: --ease-out covers 80% of the distance
      in its first 90ms, which reads as a snap and then a crawl — "too speedy
@@ -129,7 +136,7 @@
   --bg-sunken: #f0e9e1;
   --line:        #ddd2c6;
   --line-soft:   #ebe3da;
-  --line-strong: #94806e;   /* 3.6:1 on white, 3.35 on paper, 3.0 on sunken */
+  --line-strong: #94806e; /* 3.6:1 on white, 3.35 on paper, 3.0 on sunken */
   --text:      #1d1712;
   --text-dim:  #6a5a4d;
   /* 4.8:1 on --bg-sunken, where the small text lives (the kg label, the
@@ -138,10 +145,10 @@
   /* Deeper than the brand tone on purpose: #ff6b3d is 2.6:1 on this paper —
      unreadable as text or a border. Every value below clears 4.5:1 on both the
      paper and the white card; measured, not eyeballed. */
-  --accent:      #b33d15;   /* 5.4:1 on paper, 4.8:1 on its own 8% tint */
+  --accent:      #b33d15; /* 5.4:1 on paper, 4.8:1 on its own 8% tint */
   --accent-soft: #b33d1514;
   --accent-line: #b33d1540;
-  --accent-ink:  #ffffff;   /* white on this fill is 5.8:1; near-black only 3.3 */
+  --accent-ink:  #ffffff; /* white on this fill is 5.8:1; near-black only 3.3 */
   --cool:        #0a7267;
   --cool-soft:   #0a726714;
   --good:        #13743f;
@@ -178,7 +185,7 @@
   *, *::before, *::after {
     animation-duration: .01ms !important; animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
-  }
+ }
 }
 
 /* No scroll bar on touch screens, for both sites (Javier, 14 Sep 2026 —
@@ -189,3 +196,9 @@
   * { scrollbar-width: none; }
   ::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
+
+/* FULL SHARP (Javier, 30 Dec 2026: "it's all very rounded, let's make it sharper…
+   I want to see it full sharp"). Neither site rounds a corner, so neither style
+   sheet has a radius; this is the one place it is said, because iOS rounds
+   buttons and fields by itself. */
+button, input, select, textarea { border-radius: 0; }

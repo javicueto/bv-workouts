@@ -108,44 +108,55 @@
   }
 
   // ---------------------------------------------------------------- feed
-  function weightLines(ctx, w) {
+  /* A post (Javier, 30 Dec 2026: "the posting doesn't look very clear", then
+     "the added comment is kind of lost"). Not a box: a hairline and space set
+     posts apart. Top to bottom: who and when; what happened, as the one big
+     line; a workout's three figures and its weights; the reactions; the
+     comments, each in its own block under a count; the field to add one. */
+  function weightRows(ctx, w) {
     var rows = ctx.setsBy[w.id] || [], order = [], by = {}, label = {};
     rows.forEach(function (x) {
       if (!by[x.exercise_id]) { by[x.exercise_id] = []; order.push(x.exercise_id); label[x.exercise_id] = x.exercise_name; }
       if (x.weight != null && +x.weight > 0) by[x.exercise_id][(x.round || 1) - 1] = +x.weight;
     });
-    var lines = order.filter(function (id) { return by[id].some(function (v) { return v != null; }); }).map(function (id) {
+    return order.filter(function (id) { return by[id].some(function (v) { return v != null; }); }).map(function (id) {
       var vals = Array.from({ length: by[id].length }, function (_, i) { return by[id][i] != null ? by[id][i] : null; });
       return "<li><span>" + esc(exName(id, label[id])) + "</span><b>" + esc(A.weightsLine(vals)) + "</b></li>";
     });
-    return lines.length ? '<ul class="feed__lines">' + lines.join("") + "</ul>" : '<p class="faint feed__none">No weights logged</p>';
   }
   function headline(ctx, it) {
-    var who = esc(nameOf(ctx, it.owner)), e = it.e, d = e && e.detail;
-    if (it.kind === "workout") return { icon: "", text: who + " finished " + esc(title(it.w.session_key)) };
+    var e = it.e, d = e && e.detail;
+    if (it.kind === "workout") return { icon: "", text: esc(title(it.w.session_key)), tag: A.DONE };
     // The level's own icon (points.js LADDER); the trophy for an older event without one.
-    if (it.kind === "status") return { icon: ICONS[d.icon] || ICONS.trophy, text: who + " reached level " + d.level + ": <b>" + esc(d.name) + "</b>" };
-    if (it.kind === "milestone") return { icon: ICONS.medal, text: who + " reached " + d.workouts + " workouts" };
-    if (it.kind === "week") return { icon: ICONS.fire, text: d.streak > 1
-      ? who + (it.owner === ctx.me ? " are" : " is") + " on a " + d.streak + "-week streak"
-      : who + " did the whole week, both sessions" };
-    if (it.kind === "faster") return { icon: ICONS.stopwatch, text: who + " was " + esc(minutes(d.was - d.now)) + " faster on " + esc(title(it.w.session_key)) };
-    return { icon: ICONS.dumbbell, text: who + " set " + (d.bests.length === 1 ? "a new personal best" : d.bests.length + " new personal bests") };
+    if (it.kind === "status") return { icon: ICONS[d.icon] || ICONS.trophy, text: esc(d.name), over: "Reached level " + d.level };
+    if (it.kind === "milestone") return { icon: ICONS.medal, text: "Reached " + d.workouts + " workouts" };
+    if (it.kind === "week") return { icon: ICONS.fire, text: d.streak > 1 ? "On a " + d.streak + "-week streak" : "Did the whole week, both sessions" };
+    if (it.kind === "faster") return { icon: ICONS.stopwatch, text: esc(minutes(d.was - d.now)) + " faster on " + esc(title(it.w.session_key)) };
+    return { icon: ICONS.dumbbell, text: d.bests.length === 1 ? "A new personal best" : d.bests.length + " new personal bests" };
   }
+  function stat(big, small) { return '<div class="post__stat"><b>' + esc(big) + "</b><span>" + esc(small) + "</span></div>"; }
   function body(ctx, it) {
     var w = it.w, d = it.e && it.e.detail;
     if (it.kind === "workout") {
-      var times = w.logged_manually ? "Logged by hand"
-        : A.hhmm(w.started_at) + "–" + A.hhmm(w.finished_at) + (w.duration_seconds ? " · " + minutes(w.duration_seconds) : "");
-      return '<p class="feed__meta">' + esc(times) + "</p>" + weightLines(ctx, w);
+      var lines = weightRows(ctx, w);
+      return '<div class="post__stats">' +
+          (w.logged_manually ? stat("By hand", "logged")
+            : stat(w.duration_seconds ? minutes(w.duration_seconds) : "—", A.hhmm(w.started_at) + "–" + A.hhmm(w.finished_at))) +
+          stat("+" + (it.pts || 0), "points") +
+          stat(String(lines.length), lines.length === 1 ? "weight logged" : "weights logged") +
+        "</div>" +
+        (lines.length ? '<ul class="post__lines">' + lines.join("") + "</ul>" : "");
     }
-    if (it.kind === "faster") return '<p class="feed__meta">' + esc(minutes(d.was) + " last time, " + minutes(d.now) + " now") + "</p>";
+    if (it.kind === "faster") return '<p class="post__meta">' + esc(minutes(d.was) + " last time, " + minutes(d.now) + " now") + "</p>";
     if (it.kind === "best") {
-      return '<ul class="feed__lines">' + d.bests.map(function (b) {
+      return '<ul class="post__lines">' + d.bests.map(function (b) {
         return "<li><span>" + esc(exName(b.exercise_id)) + "</span><b>" + esc(b.weight + " kg") + ' <span class="faint">· was ' + esc(b.was + " kg") + "</span></b></li>";
       }).join("") + "</ul>";
     }
     return "";
+  }
+  function avatar(ctx, id, small) {
+    return '<span class="avatar' + (small ? " avatar--sm" : "") + (id === ctx.me ? " avatar--me" : "") + '" aria-hidden="true">' + esc(initial(ownName(ctx, id))) + "</span>";
   }
   function socialBar(ctx, it) {
     var slot = ctx.byItem[it.key] || { reactions: [], comments: [] };
@@ -157,24 +168,30 @@
         '" data-owner="' + esc(it.owner) + '" aria-pressed="' + mine + '" aria-label="' + esc(pair[1] + (who ? ": " + who : "")) + '">' +
         e + (rs.length ? "<span>" + rs.length + "</span>" : "") + "</button>";
     }).join("");
+    var n = slot.comments.length;
     var comments = slot.comments.map(function (c) {
-      return '<li class="comment"><b>' + esc(nameOf(ctx, c.user_id)) + "</b> " + esc(c.body) +
-        (c.user_id === ctx.me ? ' <button type="button" class="textlink textlink--inline comment__del" data-del="' + esc(c.id) + '">Delete</button>' : "") + "</li>";
+      return '<li class="comment">' + avatar(ctx, c.user_id, true) +
+        '<div class="comment__top"><b>' + esc(nameOf(ctx, c.user_id)) + "</b>" +
+          (c.created_at ? '<span class="comment__when">' + esc(when(c.created_at)) + "</span>" : "") + "</div>" +
+        '<p class="comment__text">' + esc(c.body) + "</p>" +
+        (c.user_id === ctx.me ? '<button type="button" class="textlink textlink--inline comment__del" data-del="' + esc(c.id) + '">Delete</button>' : "") + "</li>";
     }).join("");
-    return '<div class="feed__social"><div class="reacts">' + reacts + "</div>" +
-      (comments ? '<ul class="comments">' + comments + "</ul>" : "") +
+    return '<div class="reacts">' + reacts + "</div>" +
+      (n ? '<div class="comments"><div class="eyebrow">' + n + (n === 1 ? " comment" : " comments") + '</div><ul class="comments__list">' + comments + "</ul></div>" : "") +
       '<form class="comment-form" data-key="' + esc(it.key) + '" data-owner="' + esc(it.owner) + '">' +
         '<input class="input" name="c" maxlength="500" placeholder="Add a comment" aria-label="Add a comment" autocomplete="off">' +
-        '<button class="iconbtn iconbtn--line" type="submit" aria-label="Send">' + ICONS.paperPlane + "</button></form></div>";
+        '<button class="iconbtn iconbtn--line" type="submit" aria-label="Send">' + ICONS.paperPlane + "</button></form>";
   }
   function card(ctx, it) {
-    var h = headline(ctx, it), mine = it.owner === ctx.me, name = ownName(ctx, it.owner);
-    // Class names written out whole so scripts/check_css.py can see them used.
-    return '<article class="card feed__item ' + (it.kind === "workout" ? "feed__item--workout" : "feed__item--achievement") + '">' +
-      '<div class="feed__head"><span class="avatar' + (mine ? " avatar--me" : "") + '" aria-hidden="true">' + esc(initial(name)) + "</span>" +
-        '<div class="grow"><div class="feed__title">' + (h.icon ? '<span class="feed__icon">' + h.icon + "</span>" : "") + h.text + "</div>" +
-        '<div class="feed__when">' + esc(when(it.at)) + "</div></div>" +
-        (it.pts ? '<span class="badge">+' + it.pts + "</span>" : "") + "</div>" +
+    var h = headline(ctx, it);
+    return '<article class="post">' +
+      '<div class="post__who">' + avatar(ctx, it.owner) + '<b class="post__name">' + esc(nameOf(ctx, it.owner)) + "</b>" +
+        '<span class="post__when">' + esc(when(it.at)) + "</span></div>" +
+      '<div class="post__head"><div class="post__what">' + (h.over ? '<div class="eyebrow">' + esc(h.over) + "</div>" : "") +
+        '<h3 class="post__title">' + (h.icon ? '<span class="post__icon">' + h.icon + "</span>" : "") + h.text + "</h3></div>" +
+        (h.tag ? '<span class="badge badge--good">' + h.tag + "</span>"
+          // A workout's points are one of its three figures; anything else carries them here.
+          : it.pts ? '<span class="badge">+' + it.pts + "</span>" : "") + "</div>" +
       body(ctx, it) + socialBar(ctx, it) + "</article>";
   }
   function nameForm(current) {

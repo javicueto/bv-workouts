@@ -199,7 +199,7 @@
   }
 
   function drawPlayer() {
-    var s = cur.s, R = 44, C = 2 * Math.PI * R;
+    var s = cur.s, C = UI.TIMER_LEN;
     app.innerHTML = '<div class="ride" id="ride">' +
       '<div class="row ride__head">' +
         '<button class="btn btn--ghost btn--pause" type="button" id="rpause"></button>' +
@@ -215,10 +215,7 @@
           '<div class="ride__num"><span class="ride__k">Cadence</span><b id="rrpm"></b><small>RPM</small></div>' +
         "</div>" +
         '<div class="ride__zone" id="rzone"></div>' +
-        '<div class="rest__ring ride__ring"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-          '<circle class="track" cx="50" cy="50" r="' + R + '"/>' +
-          '<circle class="arc" id="rarc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
-          '<div class="rest__time" id="rleft" role="timer" aria-label="Time left in this part"></div></div>' +
+        '<div class="timerface timerface--ride"><div class="timerface__num" id="rleft" role="timer" aria-label="Time left in this part"></div>' + UI.timerBar("rarc") + '</div>' +
       "</section>" +
       '<p class="ride__next" id="rnext"></p>' +
       '<p class="ride__note faint">' + (cur.mode === "background"

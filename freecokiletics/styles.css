@@ -8,7 +8,7 @@
    <html>, written by theme.js). The only tokens declared HERE are the app's
    own: rest mode and the safe-area insets. */
 :root {
-  --rest: #1e5bd6;     /* rest mode: whole screen, and the status bar via theme-color */
+  --rest: #1e5bd6; /* rest mode: whole screen, and the status bar via theme-color */
   /* Rest mode is the same blue in BOTH themes on purpose (a glance across the
      gym says "resting"), so its inks live here and are never overridden by
      the light theme. Measured on the blue: white 5.96:1, the dim ink 4.8:1
@@ -41,16 +41,16 @@ body::before {
   content: "";
   position: fixed; top: 0; left: 0; right: 0; height: var(--safe-top);
   background: var(--status-band);
-  z-index: 90;                 /* over every layer, including dialogs */
+  z-index: 90; /* over every layer, including dialogs */
   pointer-events: none;
 }
 /* Rest mode owns the whole screen, status bar included. */
 body.is-resting::before { background: var(--rest); }
 
-/* Motion off: the shared rule collapses everything; the rest ring's sweep
+/* Motion off: the shared rule collapses everything; a timer bar's sweep
    carries MEANING (it IS the countdown), so it is put back. */
 @media (prefers-reduced-motion: reduce) {
-  .rest__ring .arc { transition-duration: .95s, .01ms !important; }
+  .timerface .arc { transition-duration: .95s !important; }
 }
 
 * { box-sizing: border-box; }
@@ -88,7 +88,7 @@ a { color: var(--accent); }
   color: var(--accent);
 }
 /* Anything you GLANCE at is display; anything you READ stays body. */
-.btn, .badge, .rest__time, .week-row .num, .letter { font-family: var(--font-display); }
+.btn, .badge, .timerface__num, .week-row .num, .letter { font-family: var(--font-display); }
 h1 {
   margin: 0; font-family: var(--font-display); font-weight: 800;
   font-size: clamp(34px, 10vw, 46px); letter-spacing: 0; line-height: 0.95;
@@ -98,7 +98,7 @@ h1 {
    the same on every screen, so none can put its content right against it
    (Javier, 18 Sep 2026: Social's league card sat on the heading). */
 .page-title { margin-bottom: var(--space-5); }
-h2, .hist__title {      /* History's rows sit under a week heading, so their title is an h3 that looks the same */
+h2, .hist__title { /* History's rows sit under a week heading, so their title is an h3 that looks the same */
   margin: 0; font-family: var(--font-display); font-weight: 700;
   font-size: var(--fs-3xl); letter-spacing: .01em; line-height: 1.02; text-transform: uppercase;
 }
@@ -109,10 +109,10 @@ p  { margin: 0; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 52px; padding: 0 var(--space-6);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong); 
   background: var(--bg-raised); color: var(--text);
   font-weight: 800; font-size: var(--fs-lg); letter-spacing: .05em; text-transform: uppercase;
-  white-space: nowrap; cursor: pointer; text-decoration: none;   /* a link styled as a button is not underlined */
+  white-space: nowrap; cursor: pointer; text-decoration: none; /* a link styled as a button is not underlined */
   transition: transform var(--dur-press) var(--ease-out);
 }
 .btn:active { transform: scale(.97); }
@@ -135,7 +135,7 @@ p  { margin: 0; }
 .iconbtn {
   width: var(--tap); height: var(--tap); flex: none; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: none;
+  border: 1px solid transparent; background: none;
   color: var(--text-dim); cursor: pointer; text-decoration: none;
   transition: transform var(--dur-press) var(--ease-out);
 }
@@ -166,9 +166,9 @@ p  { margin: 0; }
 .field label { font-size: var(--fs-sm); color: var(--text-dim); font-weight: 600; }
 .input {
   width: 100%; min-height: 52px; padding: 0 var(--space-4);
-  background: var(--bg-sunken); color: var(--text);   /* a well, not a panel */
-  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  font-size: var(--fs-lg);                              /* ≥16px stops iOS zooming on focus */
+  background: var(--bg-sunken); color: var(--text); /* a well, not a panel */
+  border: 1px solid var(--line-strong); 
+  font-size: var(--fs-lg); /* ≥16px stops iOS zooming on focus */
 }
 .input:focus { border-color: var(--accent); }   /* the ring itself is the shared :focus-visible rule */
 
@@ -183,9 +183,8 @@ p  { margin: 0; }
 
 .card {
   background: var(--bg-raised);
-  border: 1px solid var(--line);       /* the border is what separates a card */
-  border-radius: var(--radius);
-  padding: var(--space-5);
+  border: 1px solid var(--line); /* the border is what separates a card */
+  padding: var(--edge);
 }
 .card--tap { cursor: pointer; border-color: var(--line-strong); }
 /* A whole card that is a link reads as a card, not as link text: no accent, no
@@ -198,8 +197,8 @@ a.card--tap { color: inherit; text-decoration: none; }
    the right edge on a narrow phone. */
 .topbar {
   position: relative;
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--tight);
+  margin-bottom: var(--group);
 }
 /* The app's logo: Font Awesome Classic Regular "bicep", same glyph as the
    home-screen icon so the two read as one thing. */
@@ -208,7 +207,7 @@ a.card--tap { color: inherit; text-decoration: none; }
 .logo--big { margin-bottom: var(--space-3); }
 .logo--big svg { width: 44px; height: 44px; }
 .badge {
-  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  display: inline-block; padding: 2px 10px; 
   background: var(--accent-soft); color: var(--accent);
   font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em;
 }
@@ -216,7 +215,7 @@ a.card--tap { color: inherit; text-decoration: none; }
 .badge--cool { background: var(--cool-soft); color: var(--cool); }
 /* The coach's own words above a warm-up. A darker well and a small label —
    never a coloured stripe down the side of a rounded box (29 Dec 2026). */
-.note { padding: var(--space-3) var(--space-4); background: var(--bg-sunken); border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--text-dim); white-space: pre-wrap; }
+.note { padding: var(--space-3) var(--space-4); background: var(--bg-sunken); font-size: var(--fs-sm); color: var(--text-dim); white-space: pre-wrap; }
 .note__by { display: block; margin-bottom: 2px; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-faint); }
 .error { color: var(--danger-text); font-size: var(--fs-sm); }
 /* A read that failed: the message and a Retry, never a screen stuck on
@@ -227,7 +226,7 @@ a.card--tap { color: inherit; text-decoration: none; }
 .notice {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3);
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  border: 1px solid var(--line); 
   font-size: var(--fs-sm); color: var(--text-dim);
 }
 .list { display: grid; gap: var(--space-3); }
@@ -299,129 +298,105 @@ a.card--tap { color: inherit; text-decoration: none; }
 /* Home's first paint, before the server has said what is done this week. */
 .week-checking { margin: 0 0 var(--space-3); font-size: var(--fs-sm); }
 
-/* One segment per part of the workout, as wide as the part is long (its
-   flex-grow is set by runner.js), with the same in words under it. */
-/* It sits closer to the header and the body than the runner's own gap: the
-   line of words must not cost the round screens their fit at 375 × 812
-   (tests/sizes.spec.js). Kept a few pixels INSIDE that limit: Linux, where
-   the GitHub check runs, sets the same type a fraction taller than a Mac. */
-.progress-wrap { display: grid; gap: 2px; margin: calc(-1 * var(--space-2)) 0; }
-.progress { display: flex; gap: 4px; height: 4px; }
-.progress i { flex: 1 1 0; min-width: 6px; background: var(--line); border-radius: 2px; }
-.progress__line { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-xs); line-height: 1.1; color: var(--text-dim); }
-.progress i.done { background: var(--accent); }
-.progress i.now  { background: var(--accent); opacity: .5; }
+/* Progress through the session (runner.js progressBar): one segment per part,
+   as wide as the part is long, its letter under it. Done parts are solid, the
+   part you are in fills as its rounds go by. */
+.progress-wrap { display: grid; gap: var(--hair); }
+.progress, .progress__letters { display: flex; gap: 2px; }
+.progress i { flex: 1 1 0; min-width: 10px; height: 8px; background: var(--line); }
+.progress i.done, .progress i b { background: var(--accent); }
+.progress i b { display: block; height: 100%; }
+.progress__letters span {
+  flex: 1 1 0; min-width: 10px; text-align: center; line-height: 1;
+  font-size: var(--fs-micro); font-weight: 800; letter-spacing: .08em; color: var(--text-dim);
+}
+.progress__letters span.now { color: var(--accent); }
 
 /* One screen = one round. Done / Back move between screens, no swipe
    (Javier, 15 Sep 2026: "swiping between exercises is messy … keep it simple"). */
 .screen { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); }
 
-.round-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-
-/* Exercise card: moving thumbnail left, what to do right, log underneath.
-   Mobile-first: the 320px phone is the base (42% preview, no minimum width on
-   the corner buttons), and ≥360px widens to 48% and restores the 44px target.
-   48%: the square preview's width sets the card height; WIDTH is the limit —
-   50% overflowed 29 screens sideways, 48% none. Re-run scripts/sweep_runner.js
-   at 320 / 375 / 390 / 414 before changing either number. */
-.ex-list { display: grid; gap: var(--space-3); }
-.ex-card {
-  display: grid; grid-template-columns: 42% 1fr; gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--bg-sunken); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.ex-card__thumb {
-  position: relative; aspect-ratio: 1; align-self: start;
-  border: 0; padding: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--media-bg); cursor: zoom-in;
-}
+/* The round card, PICTURE FIRST (Javier, 30 Dec 2026): the moving preview
+   fills the top; under it one bar: the reps as big as the bar allows, what the
+   movement is and the weight, then the two tools. The cards share the screen's
+   height (flex), so the pictures of one round are the same size; on a phone
+   too short for that they keep 96px each and the screen scrolls.
+   Re-run tests/sizes.spec.js after touching any number here. */
+.ex-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--item); }
+.ex-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-raised); border: 1px solid var(--line); }
+.ex-card__pic { position: relative; flex: 1 1 96px; min-height: 96px; background: var(--media-bg); }
+.ex-card__thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; overflow: hidden; background: none; cursor: zoom-in; }
 .ex-card__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* A finger resting on a GIF must not open the iPhone's image preview or
    start dragging the picture. */
 .ex-card__thumb img, .thumb img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
-.ex-card__body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ex-card__label { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .08em; color: var(--accent); }
-.ex-card__name { font-size: var(--fs-md); font-weight: 650; line-height: 1.2; }
-.ex-card__target { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: 2px; }
-.ex-card__target small { font-size: var(--fs-sm); font-weight: 600; color: var(--text-dim); letter-spacing: 0; }
-.ex-card__cue { font-size: var(--fs-sm); color: var(--accent); font-weight: 650; }
-/* The two icons sit BELOW the reps, together in the card's bottom-right
-   corner (Javier, 12 Sep 2026). `margin-top: auto` pins them to the bottom of
-   the right column however tall the name wraps, so they line up across cards
-   in a round instead of floating at different heights. flex-wrap lets the
-   timed-hold button take its own full row inside the same box. */
-.ex-card__log {
-  margin-top: auto; padding-top: var(--space-2);
-  display: flex; flex-wrap: wrap; justify-content: flex-end; min-width: 0;
+.ex-card__body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--edge); align-items: center; padding: var(--item) var(--edge); }
+/* The reps: the hero of the bar. The unit sits under the number, the way back
+   (↺) beside it. */
+.ex-card__target {
+  display: grid; grid-template-columns: auto auto; justify-content: start; align-items: start; column-gap: var(--hair); min-width: 52px;
+  font-family: var(--font-display); font-size: 64px; font-weight: 800; line-height: .85; letter-spacing: -.01em;
 }
-/* Wraps, right-aligned, when a long weight ("142.5 kg") and changed reps don't
-   fit side by side at 320px. Without it the pair was wider than the column and
-   spilled LEFT into the preview image — flex-end overflows toward the start. */
-.logbtns { flex: 0 1 auto; max-width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0; }   /* the buttons' own 4px padding separates them; a gap tipped 320px into wrapping */
-.ex-card__body > .btn--hold { width: 100%; margin-top: var(--space-2); }
-
-/* The two corner buttons: a dumbbell for the weight, an arrows-repeat for the
-   reps. Icon alone when there is nothing to report; the number beside it when
-   there is. Deliberately quiet — most sets use whatever weight is to hand and
-   the reps are almost never changed. */
-/* 4px padding and gap, not 8: with "142.5 kg" beside changed reps the pair was
-   164px in a 153px column at 375px and wrapped, pushing Done off the screen
-   (13 Sep 2026). The tap target stays 44 × 44 at least: a bare icon button
-   was only 27px wide at 320px once the padding shrank. */
+.ex-card__target small { grid-column: 1 / -1; margin-top: var(--hair); font-family: var(--font); font-size: var(--fs-xs); font-weight: 600; line-height: 1.2; letter-spacing: 0; color: var(--text-dim); }
+.ex-card__what { min-width: 0; display: grid; gap: var(--hair); }
+.ex-card__label { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .12em; line-height: 1.2; color: var(--accent); }
+.ex-card__name { font-size: var(--fs-lg); font-weight: 700; line-height: 1.15; }
+.ex-card__cue { font-size: var(--fs-sm); line-height: 1.2; color: var(--accent); font-weight: 650; }
+/* The weight, under the name: "60 kg". Carried over from last time it is in
+   the accent AND says so ("· last time"): colour alone can't tell "logged this
+   round" from "prefilled" (WCAG 1.4.1). */
+.ex-card__kg { font-size: var(--fs-sm); line-height: 1.2; }
+.ex-card__kg:empty { display: none; }
+.kg { font-weight: 700; font-variant-numeric: tabular-nums; }
+.kg__num { display: inline-block; white-space: nowrap; }
+.kg__unit { margin-left: .2em; }
+.kg--last .kg__num { color: var(--accent); }
+.kg__last { font-size: inherit; font-weight: 400; color: var(--text-dim); }
+.kg__last::before { content: " · "; }
+/* The two tools: a dumbbell for the weight, an arrows-repeat for the reps.
+   Square, bordered, --tap each, --tight apart: the one rule for controls. */
+.logbtns { display: flex; gap: var(--tight); }
 .logbtn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-  min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-1);
-  background: none; border: 0; border-radius: var(--radius-sm);
-  color: var(--text-faint); cursor: pointer; font-family: var(--font); font-size: var(--fs-md);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--tap); height: var(--tap); padding: 0;
+  background: none; border: 1px solid var(--line-strong); color: var(--text); cursor: pointer;
 }
-.logbtn svg { width: 19px; height: 19px; display: block; flex: none; }
+.logbtn svg { width: 18px; height: 18px; display: block; flex: none; }
 .logbtn:active { background: var(--bg-sunken); }
-.logbtn[aria-expanded="true"] { color: var(--accent); }
-.logbtn__v { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); display: inline-grid; line-height: 1.1; }
-/* "21 kg": the unit a step smaller and lighter than the number, same colour. */
-.logbtn__num { white-space: nowrap; }
-.logbtn__unit { margin-left: .2em; font-size: .8em; font-weight: 600; }
-/* Carried over from last time: the accent AND the words. The colour alone was
-   the only difference between "logged this round" and "prefilled", which a
-   colour-blind eye or a screen reader cannot see (WCAG 1.4.1). */
-.logbtn__v--last { color: var(--accent); font-weight: 650; }
-.logbtn__last { font-size: var(--fs-micro); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.logbtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+/* Three movements (the core circuits): smaller reps, and every bar as tall as
+   the fullest, so the three pictures match. */
+.ex-list--dense .ex-card__target { font-size: 48px; min-width: 44px; }
+.ex-list--dense .ex-card__name { font-size: var(--fs-md); }
 
 /* MUST sit with the display rule below: an author display value silently beats
    the browser's own [hidden] { display: none }. */
 .logpanel[hidden], .logpanel--reps[hidden], .target__reset[hidden] { display: none !important; }
-.logpanel {
-  grid-column: 1 / -1; display: grid; gap: var(--space-2);
-  padding-top: var(--space-2); border-top: 1px solid var(--line-soft);
-}
-/* A short left-aligned box with an OK tick beside it, not a full-width field:
-   you are typing two or three characters (Javier, 12 Sep 2026). */
-.logfield { display: flex; align-items: center; gap: var(--space-3); }
+/* The weight (or reps) field, open: one aligned row under the bar, every piece
+   --tap high and --tight apart. */
+.logpanel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tight); padding: 0 var(--edge) var(--item); }
+.logfield { display: flex; align-items: center; gap: var(--tight); }
 .logfield label {
-  flex: none; font-size: var(--fs-micro); color: var(--text-faint); font-weight: 700;
+  flex: none; font-size: var(--fs-micro); color: var(--text-dim); font-weight: 700;
   text-transform: uppercase; letter-spacing: .06em; min-width: 3ch;
 }
-.input--sm.input--num { width: 6ch; flex: none; text-align: left; font-variant-numeric: tabular-nums; }
-.logok { margin-left: auto; }
-/* − [ 20 ] + : the weight's 1 kg steps, either side of its box. */
-.logfield--step { gap: var(--space-2); }
-.logfield--step .input--num { text-align: center; }
-.logpanel--reps { border-top-style: dashed; }
+.logfield .input--num { flex: 1 1 0; min-width: 0; width: auto; text-align: center; font-variant-numeric: tabular-nums; }
 .logpanel__reset { justify-self: start; }
 .logpanel__reset::after { top: 0; transform: none; }      /* grows downwards only, never over the box above */
 
 /* Reps you changed: shown where the target always is, in the accent, with a
    way back to what the programme says. */
 .ex-card__target.is-edited { color: var(--accent); }
-.ex-card__target.is-edited small { color: var(--accent); opacity: .8; }
+.ex-card__target.is-edited small { color: var(--accent); }
 .target__reset {
-  position: relative;                    /* anchors the hit area below */
-  background: none; border: 0; padding: 0 0 0 var(--space-1);
-  color: var(--accent); font-size: var(--fs-lg); line-height: 1; cursor: pointer; font-family: var(--font);
+  position: relative; /* anchors the hit area below */
+  background: none; border: 0; padding: 0; align-self: start;
+  color: var(--accent); font-family: var(--font); font-size: var(--fs-lg); line-height: 1; cursor: pointer;
 }
-/* The ↺ stays 18px inside the number; its TARGET is grown to ~44px with a
+/* The ↺ stays 18px beside the number; its TARGET is grown to ~44px with a
    pseudo-element, so a sweaty thumb mid-set can hit the only way to undo. */
 .target__reset::after { content: ""; position: absolute; inset: -13px; }
-.input--sm { min-height: 44px; font-size: var(--fs-lg); font-weight: 700; text-align: center; padding: 0 var(--space-2); }
+.input--sm { min-height: var(--tap); font-size: var(--fs-lg); font-weight: 700; text-align: center; padding: 0 var(--tight); }
 .btn svg { width: 18px; height: 18px; flex: none; }
 /* The way out of a session (Javier, 12 Sep 2026: "isn't the X too small?").
    44px is the floor for a control you aim at calmly; this one is hit mid-set,
@@ -429,23 +404,24 @@ a.card--tap { color: inherit; text-decoration: none; }
    screen — with a 24px glyph and full-contrast ink. .head-clock on the other
    side is as wide, so the session title stays centred between them. */
 .btn--quit { width: 52px; min-height: 52px; padding: 0; color: var(--text); }
-/* Pause, top left of every session screen (runner.js pause): icon and word,
-   so it reads as a choice and not as a small cross. It and the clock on the
-   right share one width (--head-side) so the title stays centred. 80px, not
-   the button's natural 88: the widest line under the title ("Warm-up · 11
-   movements", 153px) must still fit between them at 375. Under 360px the
-   word is for screen readers only and both sides go back to 52px. */
-.runner { --head-side: 80px; }
-.btn--pause { width: var(--head-side); min-height: 52px; padding: 0; gap: var(--space-1); color: var(--text); font-size: var(--fs-md); flex: none; }
+/* The session header (runner.js header): Pause, where you are, the clock with
+   the time left under it. The sides take what they need, the middle the rest. */
+.head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--tight); }
+.head-mid { text-align: center; display: grid; gap: var(--hair); justify-items: center; }
+.head-right { display: grid; gap: var(--hair); text-align: right; }
+.head-left { font-size: var(--fs-xs); line-height: 1; white-space: nowrap; color: var(--text-dim); }
+/* Pause: icon and word, so it reads as a choice and not as a small cross. It
+   follows the one rule for controls: --tap high, 12 at the sides, 8 between
+   icon and word. Under 360px the word is for screen readers only. */
+.btn--pause { position: relative; min-height: var(--tap); padding: 0 var(--item); gap: var(--tight); color: var(--text); font-size: var(--fs-md); flex: none; }
 /* A dot on Pause while sound should be playing and has stopped (runner.js
    paintClock, Sound.stuck); the pause screen's Test repairs it. */
-.btn--pause { position: relative; }
 .btn--pause.has-alert::after {
-  content: ""; position: absolute; top: 7px; right: 7px;
-  width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+  content: ""; position: absolute; top: 5px; right: 5px;
+  width: 8px; height: 8px; background: var(--accent);
 }
 @media (max-width: 359px) {
-  .runner { --head-side: 52px; }
+  .btn--pause { width: var(--tap); padding: 0; }
   .btn--pause svg { width: 24px; height: 24px; }
   .pause-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -468,8 +444,18 @@ a.card--tap { color: inherit; text-decoration: none; }
   letter-spacing: .03em; line-height: 1; text-transform: uppercase; color: var(--text);
 }
 .head-round.is-last { color: var(--danger-text); }
+/* The round squares (runner.js roundLine). */
+.head-round .pips { display: inline-flex; gap: var(--hair); margin-left: var(--tight); vertical-align: middle; }
+.head-round .pips i {
+  width: 26px; height: 26px; display: grid; place-items: center; font-style: normal; font-size: var(--fs-lg); letter-spacing: 0;
+  border: 1px solid var(--line-strong); color: var(--text-dim);
+}
+.head-round .pips svg { width: 16px; height: 16px; }
+.head-round .pips i.done { background: var(--text); border-color: var(--text); color: var(--bg); }
+.head-round .pips i.now { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.head-round.is-last .pips i.now { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
 .head-clock {
-  min-width: var(--head-side, 52px); flex: none; text-align: right; white-space: nowrap;
+  line-height: 1; white-space: nowrap;
   font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: inherit;
 }
 /* "Started Sun 13 Sep ’26 at 07:05" — first screen and the done screen. */
@@ -482,7 +468,7 @@ a.card--tap { color: inherit; text-decoration: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4);
   padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
   background: var(--accent); color: var(--accent-ink); text-align: center;
-  box-shadow: 0 0 0 100vmax var(--accent);    /* --overlay-bleed, see .hold-screen */
+  box-shadow: 0 0 0 100vmax var(--accent); /* --overlay-bleed, see .hold-screen */
 }
 /* Full-screen layers take focus themselves (UI.overlay); the layer is the
    whole screen, so a ring around it says nothing. Their buttons keep theirs. */
@@ -527,14 +513,6 @@ body.is-counting { background: var(--accent); }
 body.is-lastintro::before { background: var(--danger); }   /* the status-bar band and the page edges turn with it */
 body.is-lastintro { background: var(--danger); }
 
-/* Dense variant for 3+ movement rounds: tighter padding, smaller numbers and
-   inputs, and the narrow preview at every width. Measured at 375×812 — the
-   normal card overflowed by 55px. */
-.ex-list--dense { gap: var(--space-2); }
-.ex-list--dense .ex-card { padding: var(--space-2) var(--space-3); gap: var(--space-2) var(--space-3); }
-.ex-list--dense .ex-card__name { font-size: var(--fs-md); }
-.ex-list--dense .ex-card__target { font-size: var(--fs-xl); }
-.ex-list--dense .input--sm { min-height: 38px; font-size: var(--fs-md); }
 
 /* Warm-up / Tabata: a grid of small moving thumbnails, reference only. Two
    across on the narrowest phones, three from 360px. */
@@ -545,7 +523,7 @@ body.is-lastintro { background: var(--danger); }
    as is"). Eleven squares three-across is 190px taller than the same grid in
    16:9 and pushes the screen past the viewport; wide tiles pack better when
    there are this many. */
-.thumb img, .thumb__none { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); background: var(--media-bg); display: block; }
+.thumb img, .thumb__none { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--media-bg); display: block; }
 .thumb__name { font-size: var(--fs-micro); line-height: 1.25; color: var(--text-dim); }
 
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-3); margin-top: auto; padding-top: var(--space-2); }
@@ -560,9 +538,9 @@ body.is-lastintro { background: var(--danger); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
   padding: calc(var(--safe-top) + var(--space-4)) var(--space-4) calc(var(--safe-bottom) + var(--space-4));
   background: color-mix(in srgb, var(--bg) 95%, transparent); text-align: center;
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 95%, transparent);   /* bleed, see .hold-screen */
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 95%, transparent); /* bleed, see .hold-screen */
 }
-.zoom img { width: 100%; max-width: 560px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); }
+.zoom img { width: 100%; max-width: 560px; aspect-ratio: 16 / 9; object-fit: cover; }
 .zoom__name { font-size: var(--fs-xl); font-weight: 700; }
 .zoom__close { min-width: 160px; }
 /* A quiet text link, not a button (Javier, 15 Sep 2026): the preview is the
@@ -570,48 +548,47 @@ body.is-lastintro { background: var(--danger); }
 .zoom__yt { gap: var(--space-2); }
 
 @media (min-width: 360px) {
-  .ex-card { grid-template-columns: 48% 1fr; }
   .thumb-grid { grid-template-columns: repeat(3, 1fr); }
-  /* .logbtn's 44px min-width used to live here, off at 320px where it pushed
-     the icon row off the edge. With 4px padding it fits at 320 too, so it is
-     on the base rule now (13 Sep 2026, checked by the sweep's spill test). */
 }
 
 /* ------------------------------------------------------------ rest timer */
-.rest {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: var(--space-5); text-align: center;
+/* HERO NUMBER (Javier, 30 Dec 2026): every timer is its seconds, as large as
+   the screen allows, over a straight bar that empties. No ring. One face for
+   the rest, the hold, a Tabata, a cardio part and a spin ride part.
+   The number's size follows what it shows (ui.js timerCue): two digits,
+   m:ss (.is-clock) or mm:ss (.is-long); svh keeps it on a short phone. */
+.timerface { position: relative; width: 100%; display: grid; gap: var(--item); text-align: left; }
+.timerface__num {
+  font-size: min(260px, 69vw, 30svh); font-weight: 800; line-height: .78; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; min-height: .78em; margin-left: -.02em;
+  /* At this line-height the digits stand taller than their box: the padding
+     keeps them off whatever sits above. */
+  padding-top: .06em;
 }
-.rest__ring { position: relative; width: min(72vw, 300px); aspect-ratio: 1; }
-.rest__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.rest__ring circle { fill: none; stroke-width: 10; }
-.rest__ring .track { stroke: var(--line); }
-.rest__ring .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .95s linear, stroke-width var(--dur-enter) var(--ease-enter); }
-/* What every ring timer shows at its moments (ui.js timerCue): the arc is
-   thicker for the last 10 sec — and changes colour on the rest blue — and
-   "Halfway" sits under the number for three seconds. Inside the ring, so
-   neither costs the screen any height. */
-.rest__ring.is-last10 .arc { stroke-width: 14; }
-.rest__mark {
-  position: absolute; left: 0; right: 0; bottom: 24%; text-align: center; pointer-events: none;
-  font-size: var(--fs-micro); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+.timerface.is-clock .timerface__num { font-size: min(220px, 58vw, 26svh); }
+.timerface.is-long .timerface__num { font-size: min(170px, 45vw, 21svh); }
+.timerface__bar { display: block; width: 100%; height: 6px; overflow: visible; transition: transform var(--dur-enter) var(--ease-enter); }
+.timerface__bar line { fill: none; stroke-width: 2; }
+.timerface__bar .track { stroke: var(--line); }
+.timerface__bar .arc { stroke: var(--accent); transition: stroke-dashoffset .95s linear; }
+/* What every timer shows at its moments (ui.js timerCue): the bar is thicker
+   for the last 10 sec — and changes colour on the rest blue — and "Halfway"
+   sits over the bar's right end for three seconds. Neither costs the screen
+   any height. */
+.timerface.is-last10 .timerface__bar { transform: scaleY(1.7); }
+.timerface__mark {
+  position: absolute; right: 0; bottom: calc(6px + var(--item)); pointer-events: none;
+  font-size: var(--fs-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
   opacity: 0; transition: opacity var(--dur-leave) var(--ease-enter);
 }
-.rest__mark.is-on { opacity: 1; }
-.rest__time {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: clamp(64px, 23vw, 104px); font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums;
-}
-.rest__actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+.timerface__mark.is-on { opacity: 1; }
 
-/* Coming up (runner.js restBody, 15 Sep 2026): the next round's previews and
-   the round after it. The rest ring is smaller than the hold timer's (which
-   shares .rest__ring) so all of it, and the three buttons, fit a 375×812
-   screen without scrolling. Two tiles across at every width: they're the
-   point of the screen, not a reference grid. */
-.rest > .rest__ring { width: min(52vw, 220px); }
-.rest .rest__time { font-size: clamp(56px, 19vw, 84px); }
-.rest__up { width: 100%; display: grid; gap: var(--space-2); text-align: left; }
+/* ------------------------------------------------------------ rest timer */
+/* The number, then what is coming (runner.js restBody): the next round in
+   pictures, the one after it in a line; the three buttons at the bottom. */
+.rest { flex: 1; display: flex; flex-direction: column; gap: var(--group); }
+.rest__actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tight); width: 100%; margin-top: auto; }
+.rest__up { width: 100%; display: grid; gap: var(--tight); }
 /* Two across means two across: the ≥360px rule that makes .thumb-grid three
    columns comes later in the file and was beating .thumb-grid--2, so Tabata
    and the "after that" details showed two tiles in a three-column grid. */
@@ -624,7 +601,7 @@ div.thumb { cursor: default; }
   display: flex; align-items: center; gap: var(--space-3);
   padding: var(--space-3); text-align: left;
   background: none; color: inherit; font: inherit;
-  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  border: 1px solid var(--line-strong); 
 }
 .rest__after--end { justify-content: center; border-style: dashed; }
 .rest__after-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -634,6 +611,15 @@ div.thumb { cursor: default; }
 
 /* ------------------------------------------------------------ tabata */
 .tabata { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; }
+/* Running: Work / Rest and the cycle on one line, the seconds, a segment per
+   cycle, the movement in a wide picture, its name; Skip block at the bottom. */
+.tabata.is-running { align-items: stretch; justify-content: flex-start; text-align: left; gap: var(--item); }
+.tabata__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
+.tabata__cycles { display: flex; gap: 2px; }
+.tabata__cycles i { flex: 1 1 0; height: 6px; background: var(--line); }
+.tabata__cycles i.done { background: var(--text); }
+.tabata__cycles i.now { background: var(--accent); }
+.tabata.is-running > .btn { margin-top: auto; }
 .tabata__phase { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 /* --work / --rest, not .work / .rest: a bare "rest" class is the rest
    screen's (a full-height flex column), and on the phase label it stretched
@@ -646,13 +632,8 @@ div.thumb { cursor: default; }
 /* The last round / cycle is red (Javier, 24 Oct 2026) — the word is there too. */
 .is-last, .tabata__cycle.is-last { color: var(--danger-text); font-weight: 700; }
 .screen--last .ex-card { border-color: var(--danger); }
-.screen--last .round-head h2 { color: var(--danger-text); }
 body.is-resting .runner .tabata__cycle.is-last { color: var(--rest-ink); }
-/* The running Tabata's seconds in a ring (runner.js renderTabata), the same
-   ring as the rest and hold timers, smaller: the preview and Left / Right
-   share the screen. The arc's colours follow rest mode like the rest timer's. */
-.tabata__ring { width: min(40vw, 160px); }
-.tabata__ring .rest__time { font-size: clamp(48px, 15vw, 64px); }
+.timerface--tabata .timerface__num { font-size: min(200px, 53vw, 23svh); }
 /* Left / Right for a movement done one side per interval (runner.js
    renderTabata, 15 Sep 2026): an arrow and a word at each edge of the
    screen, the side to do big and in the accent, the other small and faint.
@@ -670,7 +651,7 @@ body.is-resting .runner .tabata__cycle.is-last { color: var(--rest-ink); }
 
 /* ------------------------------------------------------------ plan weeks */
 .week-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line-soft); }
-.week-row .num { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--bg-raised); border: 1px solid var(--line-strong); font-weight: 800; font-size: var(--fs-lg); }
+.week-row .num { width: 34px; height: 34px; display: grid; place-items: center; background: var(--bg-raised); border: 1px solid var(--line-strong); font-weight: 800; font-size: var(--fs-lg); }
 .week-row.now .num { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* A past week is quieter, not faded: opacity took its text below readable contrast. */
 .week-row.past { color: var(--text-dim); }
@@ -692,11 +673,15 @@ body.is-resting .runner :is(.dim, .faint, .head-sub, .tabata__cycle, .thumb__nam
 body.is-resting .runner :is(.eyebrow, .thumb__name b) { color: var(--rest-ink); }
 body.is-resting .runner .rest__after { border-color: var(--rest-line-strong); }
 body.is-resting .runner .progress i { background: var(--rest-line); }
-body.is-resting .runner .progress i.done, body.is-resting .runner .progress i.now { background: var(--rest-ink); }
-body.is-resting .runner .progress__line { color: var(--rest-ink-dim); }
-body.is-resting .runner .rest__ring .track { stroke: var(--rest-line); }
-body.is-resting .runner .rest__ring .arc { stroke: var(--rest-ink); }
-body.is-resting .runner .rest__ring.is-last10 .arc { stroke: var(--rest-arc-final); }   /* last 10 s */
+body.is-resting .runner .progress i.done, body.is-resting .runner .progress i b { background: var(--rest-ink); }
+body.is-resting .runner :is(.progress__letters span, .head-left) { color: var(--rest-ink-dim); }
+body.is-resting .runner .progress__letters span.now { color: var(--rest-ink); }
+body.is-resting .runner .timerface .track { stroke: var(--rest-line); }
+body.is-resting .runner .tabata__cycles i { background: var(--rest-line); }
+body.is-resting .runner .tabata__cycles i.done { background: var(--rest-ink-dim); }
+body.is-resting .runner .tabata__cycles i.now { background: var(--rest-ink); }
+body.is-resting .runner .timerface .arc { stroke: var(--rest-ink); }
+body.is-resting .runner .timerface.is-last10 .arc { stroke: var(--rest-arc-final); }   /* last 10 s */
 body.is-resting .runner :is(.btn--ghost, .btn--quiet) { border-color: var(--rest-line-strong); }
 body.is-resting .runner .btn--ghost { color: var(--rest-ink); }
 body.is-resting .runner .btn--primary { background: var(--rest-ink); color: var(--rest); border-color: var(--rest-ink); }  /* blue+white is 5.96:1 — fine */
@@ -708,32 +693,29 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
 
 /* ------------------------------------------------------------ Tabata running */
 .tabata__gif { width: 100%; }
-/* The square preview gives way to the screen's height (32svh ≈ 260px on a
-   375×812 phone) so the ring, the Left / Right pair and Skip block still fit. */
-.tabata__gif img { width: 100%; max-width: min(340px, 32svh); margin: 0 auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); display: block; background: var(--media-bg); }
+/* A wide picture: the movement happens in the middle, and the number, the
+   Left / Right pair and Skip block still fit a 375×812 phone. */
+.tabata__gif img { width: 100%; aspect-ratio: 16 / 9; max-height: 26svh; object-fit: cover; display: block; background: var(--media-bg); }
 
 /* ------------------------------------------------------------ timed hold */
+/* Start of a timed hold: ON the picture of its movement, bottom right. */
 .btn--hold {
-  flex: 1 1 100%; min-height: 52px;
-  background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
-  font-size: var(--fs-md);
+  position: absolute; right: var(--edge); bottom: var(--item);
+  min-height: var(--tap); padding: 0 var(--item); font-size: var(--fs-md);
+  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
 }
-.btn--hold.is-done { background: var(--good-soft); color: var(--good); border-color: var(--good); }
-/* Dense (3-movement) rounds: the timer sits inline beside kg/sec, short label. */
-.ex-list--dense .btn--hold { position: relative; flex: 0 0 auto; min-height: 38px; padding: 0 var(--space-3); font-size: var(--fs-md); }
-.ex-list--dense .btn--hold::after { content: ""; position: absolute; inset: -3px 0; }   /* 38px to look at, 44 to hit */
-.ex-list--dense .hold__long { display: none; }
+.btn--hold.is-done { background: var(--good); color: var(--bg); border-color: var(--good); }
 
 /* ------------------------------------------------------------ home day cards */
 .day-card { padding: 0; overflow: hidden; border-color: var(--line-strong); }
-.day-card__main { display: block; padding: var(--space-5); color: inherit; text-decoration: none; }
+.day-card__main { display: block; padding: var(--edge); color: inherit; text-decoration: none; }
 .day-card__main:active { filter: brightness(1.08); }
 /* A done day: date on one line, times on the next. */
 .day-card__when span { display: block; }
 /* The block letter, A–F. Same mark on the card list and the view screen. */
 .letter {
   flex: none; width: 22px; height: 22px; display: grid; place-items: center;
-  border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+ background: var(--accent-soft); color: var(--accent);
   font-size: var(--fs-xs); font-weight: 800;
 }
 
@@ -747,7 +729,7 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
 .day-card__blocks li { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); min-width: 0; }
 .day-card__blocks .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* One line per run when a session was done more than once. */
-.day-card__runs { list-style: none; margin: 0; padding: 0 var(--space-5) var(--space-4); display: grid; gap: 1px; }
+.day-card__runs { list-style: none; margin: 0; padding: 0 var(--edge) var(--item); display: grid; gap: 1px; }
 .day-card__runs a {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   min-height: var(--tap); padding: var(--space-2) 0; font-size: var(--fs-sm); color: var(--text-dim); text-decoration: none;
@@ -758,7 +740,7 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
    (secondary) — with "Mark as done" as a quiet link on the left. */
 .day-card__acts {
   display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3);
-  padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line-soft);
+  padding: var(--space-3) var(--edge); border-top: 1px solid var(--line-soft);
 }
 .day-card__acts .btn { min-width: 120px; }
 .day-card__link { margin-right: auto; }
@@ -806,12 +788,12 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
 /* The tile is a button: tap to see the movement big (UI.zoomImage). */
 .vthumb__open {
   display: block; width: 100%; padding: 0; border: 0; background: none;
-  border-radius: var(--radius-sm); cursor: zoom-in;
+ cursor: zoom-in;
 }
 .vthumb__open:active img { opacity: .8; }
 .vthumb img, .vthumb__none {
   width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
-  border-radius: var(--radius-sm); background: var(--media-bg); display: block;
+ background: var(--media-bg); display: block;
 }
 /* 12px, not 13: the label sits under a 105px tile now. */
 .vthumb figcaption { margin-top: var(--space-2); font-size: var(--fs-xs); color: var(--text-dim); line-height: 1.35; }
@@ -852,15 +834,15 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
   display: flex; align-items: flex-end; justify-content: center;
   padding: var(--space-4) var(--space-4) calc(var(--safe-bottom) + var(--space-4));
   background: var(--scrim); opacity: 0; transition: opacity var(--dur-leave) var(--ease-out);
-  box-shadow: 0 0 0 100vmax var(--scrim);             /* bleed, see .hold-screen */
+  box-shadow: 0 0 0 100vmax var(--scrim); /* bleed, see .hold-screen */
 }
 .sheet-back.in { opacity: 1; }
 .sheet {
   width: 100%; max-width: 480px;
   display: grid; gap: var(--space-3);
   padding: var(--space-6) var(--space-5) var(--space-5);
-  background: var(--bg-float); color: var(--text);     /* floats above content */
-  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-float); color: var(--text); /* floats above content */
+  border: 1px solid var(--line); 
   transform: translateY(var(--move-layer)); transition: transform var(--dur-enter) var(--ease-enter);
 }
 .sheet-back.in .sheet { transform: none; }
@@ -869,10 +851,10 @@ body.is-resting .runner :where(a, button, input, [tabindex]):focus-visible { out
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + var(--space-6)); z-index: 70;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
-  padding: var(--space-3) var(--space-5); border-radius: 999px;
+  padding: var(--space-3) var(--space-5); 
   background: var(--text); color: var(--bg); font-weight: 650; font-size: var(--fs-md);
   transition: opacity var(--dur-leave) var(--ease-out), transform var(--dur-leave) var(--ease-out);
-  max-width: calc(100% - var(--space-8)); text-align: center;   /* the longest message is 325px; a 320 phone clipped it */
+  max-width: calc(100% - var(--space-8)); text-align: center; /* the longest message is 325px; a 320 phone clipped it */
 }
 .toast.in { opacity: 1; transform: translate(-50%, 0); }
 
@@ -965,7 +947,7 @@ input[type="time"].input--inline { width: 6em; }
 .input--kg { width: 4.2em; text-align: center; }
 .record {
   margin-top: var(--space-4); padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--good-line); border-radius: var(--radius);
+  border: 1px solid var(--good-line); 
 }
 .record__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .record__body { flex: 1 1 13em; min-width: 0; display: grid; gap: var(--space-1); }
@@ -988,7 +970,7 @@ input[type="time"].input--inline { width: 6em; }
 }
 .vweights {
   margin-top: var(--space-4); padding: var(--space-3) var(--space-4);
-  background: var(--bg-sunken); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); 
   display: grid; gap: var(--space-2);
 }
 .vweights__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -1025,7 +1007,7 @@ input[type="time"].input--inline { width: 6em; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
   padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
   background: var(--bg); color: var(--text); text-align: center;
-  box-shadow: 0 0 0 100vmax var(--bg);            /* bleed, see .hold-screen */
+  box-shadow: 0 0 0 100vmax var(--bg); /* bleed, see .hold-screen */
 }
 .pause-screen:focus { outline: none; }
 .pause-screen__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
@@ -1040,9 +1022,9 @@ input[type="time"].input--inline { width: 6em; }
 
 .hold-screen {
   position: fixed; inset: 0; z-index: 55;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-5);
-  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
-  background: var(--bg); text-align: center;
+  display: flex; flex-direction: column; gap: var(--group);
+  padding: calc(var(--safe-top) + var(--edge)) var(--edge) calc(var(--safe-bottom) + var(--group));
+  background: var(--bg);
   /* Full-screen layers bleed their own colour past their edges (Javier,
      14 Sep 2026: the 3-2-1 looked cut at the bottom when opened from the home
      screen icon). iOS can stop a `position: fixed; inset: 0` box short of the
@@ -1051,18 +1033,17 @@ input[type="time"].input--inline { width: 6em; }
      Same line on .countin, .zoom and .sheet-back. */
   box-shadow: 0 0 0 100vmax var(--bg);
 }
+.hold-screen__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .hold-screen__name { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.01em; }
 .hold-screen__side { color: var(--text-dim); min-height: 1.2em; }
-/* The movement being held, and a ring that gives it room on a short phone. */
-.hold-screen__gif { width: min(52vw, 220px, 20svh); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--media-bg); }
-.hold-screen .rest__ring { width: min(60vw, 260px, 32svh); }
-.hold-screen { gap: var(--space-4); }
-.hold-screen .rest__ring .arc { stroke: var(--accent); }
-.hold-screen.is-done .rest__ring .arc { stroke: var(--good); }
+/* The movement being held: a wide picture that gives way on a short phone. */
+.hold-screen__gif { width: 100%; aspect-ratio: 16 / 9; max-height: 28svh; object-fit: cover; background: var(--media-bg); }
+.hold-screen .timerface .arc { stroke: var(--accent); }
+.hold-screen.is-done .timerface .arc { stroke: var(--good); }
 .hold-screen__phase { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
 .hold-screen.is-holding .hold-screen__phase { color: var(--accent); }
 .hold-screen.is-done .hold-screen__phase { color: var(--good); }
-.hold-screen__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: 100%; max-width: 420px; }
+.hold-screen__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tight); width: 100%; margin-top: auto; }
 .hold-screen__actions > :only-child { grid-column: 1 / -1; }
 
 /* ------------------------------------------------------------ social */
@@ -1071,18 +1052,18 @@ input[type="time"].input--inline { width: 6em; }
    for screen readers only, like Pause. */
 .social-link {
   position: relative; display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-sm);
-  color: var(--text-dim); text-decoration: none; font-size: var(--fs-sm); font-weight: 650;
+  min-height: var(--tap); padding: 0 var(--item); border: 1px solid var(--line-strong);
+  color: var(--text); text-decoration: none; font-size: var(--fs-sm); font-weight: 650;
 }
 .social-link svg { width: 20px; height: 20px; flex: none; }
 .social-link:active { background: var(--bg-sunken); color: var(--text); }
-.social-link__dot { position: absolute; top: 9px; left: 22px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.social-link__dot { position: absolute; top: 8px; left: 26px; width: 8px; height: 8px; background: var(--accent); }
 .social-link__dot[hidden] { display: none; }
 @media (max-width: 359px) {
   .social-link__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .avatar {
-  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
   background: var(--bg-sunken); border: 1px solid var(--line-strong); color: var(--text);
   font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800;
 }
@@ -1103,8 +1084,8 @@ input[type="time"].input--inline { width: 6em; }
 .league__pts { text-align: right; line-height: 1; flex: none; }
 .league__pts b { display: block; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; }
 .league__pts span { font-size: var(--fs-xs); color: var(--text-dim); }
-.league__bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.league__bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.league__bar { height: 6px; background: var(--line); overflow: hidden; }
+.league__bar i { display: block; height: 100%; background: var(--accent); }
 .league__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--fs-sm); color: var(--text-dim); }
 .league__meta span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .league__meta svg { width: 14px; height: 14px; color: var(--accent); }
@@ -1112,25 +1093,32 @@ input[type="time"].input--inline { width: 6em; }
 
 /* The feed: workouts and the achievements they earned, newest first. */
 .feed__h { margin: var(--space-6) 0 var(--space-3); font-size: var(--fs-xl); }
-.feed { display: grid; gap: var(--space-3); }
-.feed__item { display: grid; gap: var(--space-3); }
-.feed__item--achievement { border-color: var(--accent-line); }
-.feed__head { display: flex; align-items: flex-start; gap: var(--space-3); }
-.feed__title { font-weight: 650; line-height: 1.3; }
-.feed__icon { display: inline-flex; vertical-align: -3px; margin-right: var(--space-1); color: var(--accent); }
-.feed__icon svg { width: 18px; height: 18px; }
-.feed__when { font-size: var(--fs-sm); color: var(--text-dim); }
-.feed__meta { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); }
-.feed__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); }
-.feed__lines li { display: flex; justify-content: space-between; gap: var(--space-3); }
-.feed__lines li > span { color: var(--text-dim); min-width: 0; }
-.feed__lines b { white-space: nowrap; }
-.feed__none { margin: 0; font-size: var(--fs-sm); }
-.feed__social { display: grid; gap: var(--space-2); border-top: 1px solid var(--line-soft); padding-top: var(--space-3); }
+/* A post (views/social.js card): not a box. A hairline and --group set posts
+   apart; inside, --item between its parts. */
+.feed { display: grid; gap: var(--group); }
+.post { display: grid; gap: var(--item); padding-top: var(--group); border-top: 1px solid var(--line); }
+.post__who { display: flex; align-items: center; gap: var(--item); }
+.post__name { font-weight: 650; }
+.post__when { margin-left: auto; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; }
+.post__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--item); }
+.post__what { min-width: 0; display: grid; gap: var(--hair); }
+.post__title { margin: 0; font-size: var(--fs-2xl); line-height: 1.05; text-wrap: balance; }
+.post__icon { display: inline-flex; vertical-align: -2px; margin-right: var(--tight); color: var(--accent); }
+.post__icon svg { width: 22px; height: 22px; }
+/* A workout's three figures, in one ruled row. */
+.post__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--item); padding: var(--item) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.post__stat { display: grid; gap: var(--hair); min-width: 0; }
+.post__stat b { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
+.post__stat span { font-size: var(--fs-xs); color: var(--text-dim); }
+.post__meta { margin: 0; font-size: var(--fs-sm); color: var(--text-dim); }
+.post__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--hair); font-size: var(--fs-sm); }
+.post__lines li { display: flex; justify-content: space-between; gap: var(--item); }
+.post__lines li > span { color: var(--text-dim); min-width: 0; }
+.post__lines b { white-space: nowrap; }
 .reacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .react {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); min-width: var(--tap);
-  padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 var(--space-3); border: 1px solid var(--line); 
   background: none; color: var(--text); font-size: var(--fs-lg); cursor: pointer;
   transition: transform var(--dur-press) var(--ease-out);
 }
@@ -1138,14 +1126,20 @@ input[type="time"].input--inline { width: 6em; }
 .react span { font-size: var(--fs-sm); font-weight: 700; color: var(--text-dim); }
 .react.is-on { border-color: var(--accent); background: var(--accent-soft); }
 .react.is-on span { color: var(--accent); }
-.comments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-sm); line-height: 1.4; }
-.comment { overflow-wrap: anywhere; }
-.comment b { font-weight: 650; }
-/* Comments sit 4px apart: a 44px hit area would reach into the Delete above. */
-.comment__del { margin-left: var(--space-1); }
-.comment__del::after { height: 24px; }
-.comment-form { display: flex; gap: var(--space-2); }
-.comment-form .input { flex: 1; min-width: 0; }
+/* Comments: a count, then each one in its own sunken block: who (a small
+   square initial and the name), when, what they said at reading size. */
+.comments { display: grid; gap: var(--tight); }
+.comments__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--tight); }
+.comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--hair) var(--item); padding: var(--item); background: var(--bg-sunken); overflow-wrap: anywhere; }
+.comment .avatar { grid-row: 1 / span 3; }
+.comment__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); font-size: var(--fs-sm); }
+.comment__top b { font-weight: 650; }
+.comment__when { color: var(--text-dim); font-size: var(--fs-xs); white-space: nowrap; }
+.comment__text { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
+.comment__del { justify-self: start; }
+.avatar--sm { width: 26px; height: 26px; font-size: var(--fs-sm); }
+.comment-form { display: flex; gap: var(--tight); }
+.comment-form .input { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--item); }
 
 /* ------------------------------------------------------------ celebration */
 /* After Save and finish (views/celebrate.js): over Home, like the pause
@@ -1156,7 +1150,7 @@ input[type="time"].input--inline { width: 6em; }
   display: flex; align-items: center; justify-content: center;
   padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) calc(var(--safe-bottom) + var(--space-6));
   background: var(--bg); color: var(--text);
-  box-shadow: 0 0 0 100vmax var(--bg);            /* bleed, see .hold-screen */
+  box-shadow: 0 0 0 100vmax var(--bg); /* bleed, see .hold-screen */
 }
 .celebrate:focus { outline: none; }
 .celebrate__inner { width: 100%; max-width: 420px; display: grid; gap: var(--space-3); text-align: center; }
@@ -1172,7 +1166,7 @@ input[type="time"].input--inline { width: 6em; }
 .celebrate__parts b { color: var(--accent); white-space: nowrap; }
 .celebrate__level {
   display: grid; gap: var(--space-2); justify-items: start; text-align: left;
-  padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-raised);
+  padding: var(--space-4); border: 1px solid var(--line); background: var(--bg-raised);
 }
 .celebrate__level .league__bar { width: 100%; }
 .celebrate__level .league__bar i { transition: width 1s var(--ease-enter); }
@@ -1195,8 +1189,8 @@ input[type="time"].input--inline { width: 6em; }
 .install-card__actions .btn { width: 100%; }
 .steps { list-style: none; margin: var(--space-2) 0; padding: 0; display: grid; gap: var(--space-4); }
 .steps li { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); align-items: start; font-size: var(--fs-md); line-height: 1.4; }
-.step__n { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: var(--fs-sm); }
-.inline-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; vertical-align: middle; border-radius: 7px; background: var(--bg-sunken); color: var(--text); }
+.step__n { width: 28px; height: 28px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: var(--fs-sm); }
+.inline-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; vertical-align: middle; background: var(--bg-sunken); color: var(--text); }
 .inline-icon svg { width: 14px; height: 14px; }
 
 /* ------------------------------------------------------------ plan editor */
@@ -1225,12 +1219,12 @@ input[type="time"].input--inline { width: 6em; }
   min-width: 220px; max-width: calc(100% + var(--space-4));
   padding: var(--space-2); display: grid; gap: 2px;
   background: var(--bg-float); border: 1px solid var(--line);
-  border-radius: var(--radius); box-shadow: 0 16px 40px var(--shadow);
+ box-shadow: 0 16px 40px var(--shadow);
 }
 .menu__item {
   display: block; width: 100%; text-align: left;
   padding: var(--space-3) var(--space-4);
-  border: 0; border-radius: var(--radius-sm); background: none;
+  border: 0; background: none;
   color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer;
   text-decoration: none;
 }
@@ -1241,12 +1235,12 @@ input[type="time"].input--inline { width: 6em; }
    The knob's side and the "On" / "Off" word carry the state, not colour. */
 .switch__state { font-size: var(--fs-sm); color: var(--text-dim); min-width: 3ch; text-align: right; }
 .switch {
-  position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px;
+  position: relative; flex: none; width: 44px; height: 26px; 
   border: 1px solid var(--line-strong); background: var(--bg-sunken);
   transition: background-color var(--dur-press) var(--ease-enter), border-color var(--dur-press) var(--ease-enter);
 }
 .switch i {
-  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; 
   background: var(--text-dim); transition: transform var(--dur-press) var(--ease-enter), background-color var(--dur-press) var(--ease-enter);
 }
 .menu__item--switch[aria-checked="true"] .switch { background: var(--accent); border-color: var(--accent); }
@@ -1281,20 +1275,22 @@ input[type="time"].input--inline { width: 6em; }
 
 /* The runner's timed part. Before the clock: the movements and Start. */
 .intervals { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); }
-.intervals.is-running { align-items: center; text-align: center; }
+.intervals.is-running { gap: var(--item); }
 .iv-zone { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); }
 .iv-group { display: grid; gap: var(--space-2); }
-.iv-phase { display: grid; gap: var(--space-1); justify-items: center; }
+.iv-phase { display: flex; align-items: baseline; justify-content: space-between; gap: var(--item); }
 .iv-phase__label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .iv-phase__label.is-rest { color: var(--rest-ink); }
 .iv-phase__zone { font-size: var(--fs-sm); color: var(--text-dim); }
-.iv-ring { width: min(44vw, 180px); }
-.iv-ring .rest__time { font-size: clamp(40px, 13vw, 56px); }
-.iv-body { width: 100%; display: grid; gap: var(--space-3); justify-items: center; }
-.iv-body .thumb-grid { width: 100%; text-align: left; }
+/* A cardio part shares its screen with pictures, a score box and up to two
+   rows of buttons: its number is the smallest of the heroes. */
+.timerface--part .timerface__num { font-size: min(150px, 40vw, 18svh); }
+.timerface--part.is-clock .timerface__num, .timerface--part.is-long .timerface__num { font-size: min(130px, 34vw, 16svh); }
+.iv-body { width: 100%; display: grid; gap: var(--item); }
+.iv-body .thumb-grid { width: 100%; }
 /* One movement: the square preview, sized to the screen like Tabata's. */
 .iv-gif { padding: 0; border: 0; background: none; width: 100%; }
-.iv-gif img { width: 100%; max-width: min(300px, 30svh); margin: 0 auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); display: block; background: var(--media-bg); }
+.iv-gif img { width: 100%; aspect-ratio: 16 / 9; max-height: 24svh; object-fit: cover; display: block; background: var(--media-bg); }
 .iv-move { font-size: var(--fs-xl); font-weight: 700; line-height: 1.2; }
 .iv-move b { color: var(--accent); }
 .iv-move__note { font-size: var(--fs-sm); color: var(--text-dim); }
@@ -1325,7 +1321,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .extras { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
 .extras__row {
   display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap);
-  padding: var(--space-2) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4); border: 1px solid var(--line-strong); 
   color: inherit; text-decoration: none; font-size: var(--fs-md);
 }
 .extras__row:active { background: var(--bg-sunken); }
@@ -1347,7 +1343,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
   position: relative; display: flex; align-items: flex-end; gap: 2px;
   height: 56px; width: 100%; margin: var(--space-2) 0;
 }
-.ride__bar { display: block; min-width: 2px; background: var(--line-strong); border-radius: 2px 2px 0 0; }
+.ride__bar { display: block; min-width: 2px; background: var(--line-strong); }
 .ride__bar.is-standing { background: var(--accent); }
 .ride__bar.is-done { opacity: .35; }
 .ride__bar.is-now { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -1361,7 +1357,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .ride-modes legend { margin-bottom: var(--space-2); }
 .ride-mode {
   display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--tap);
-  padding: var(--space-3) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer;
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--line-strong); cursor: pointer;
 }
 .ride-mode:has(input:checked) { border-color: var(--accent); }
 .ride-mode input { margin-top: 4px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
@@ -1369,7 +1365,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .ride-mode__text b { color: var(--text); font-size: var(--fs-md); }
 .ride-load { margin: 0; }
 
-/* The player: what to do now, big; the ring is the time left in this part. */
+/* The player: what to do now, big; the number over the bar is the time left in this part. */
 .ride { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); }
 .ride__title { text-align: center; }
 .ride__now { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
@@ -1377,13 +1373,13 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .ride.is-standing .ride__pos { color: var(--accent); }
 .ride__terrain { font-size: var(--fs-xl); font-weight: 700; }
 .ride__nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
-.ride__num { display: grid; justify-items: center; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); }
+.ride__num { display: grid; justify-items: center; padding: var(--space-3); border: 1px solid var(--line); }
 .ride__num b { font-family: var(--font-display); font-size: clamp(40px, 13vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; }
 .ride__num small { font-size: var(--fs-sm); color: var(--text-dim); }
 .ride__k { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-dim); }
 .ride__zone { font-size: var(--fs-sm); font-weight: 700; color: var(--cool); }
-.ride__ring { width: min(36vw, 150px); }
-.ride__ring .rest__time { font-size: clamp(32px, 10vw, 44px); }
+.timerface--ride { gap: var(--tight); text-align: center; }
+.timerface--ride .timerface__num, .timerface--ride.is-clock .timerface__num, .timerface--ride.is-long .timerface__num { font-size: clamp(48px, 16vw, 72px); line-height: .9; min-height: .9em; margin-left: 0; }
 .ride__next { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-dim); min-height: 2.6em; }
 .ride__note { margin: 0; text-align: center; font-size: var(--fs-xs); }
 
@@ -1392,7 +1388,7 @@ body.is-resting .runner .iv-score .input { background: transparent; border-color
 .scheck__step { justify-content: flex-start; }
 .scheck__mark { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); }
 .scheck__log { min-height: 120px; max-height: 40svh; overflow: auto; padding: var(--space-3); margin: 0;
-  background: var(--bg-sunken); border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-sunken); border: 1px solid var(--line); 
   font-size: var(--fs-xs); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 
 /* A cardio day's whole length on the list, under its name (views/cardio.js). */

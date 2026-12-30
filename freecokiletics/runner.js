@@ -63,12 +63,6 @@ window.Runner = (function () {
       var rounds = b.rounds || 1;
       for (var r = 1; r <= rounds; r++) {
         steps.push({ kind: "round", seg: seg, block: b.letter, blockName: b.name, round: r, rounds: rounds,
-          // The block's rest, shown on every round as a reference so you
-          // always know what comes next. Same on the last round.
-          // One time format for the whole app: App.dur (core.js). restSeconds
-          // lets the badge carry the spoken form; restRef is the text fallback.
-          restRef: b.rest_seconds > 0 ? window.App.restLabel(b.rest_seconds) : (b.rest_note || "No rest"),
-          restSeconds: b.rest_seconds > 0 ? b.rest_seconds : 0,
           items: b.exercises.map(function (e, ix) {
             return { exercise: e, round: r, label: b.exercises.length > 1 ? b.letter + (ix + 1) : b.letter,
                      target: targetFor(e, r), note: e.note || null, setId: Store.uuid() };
@@ -403,7 +397,7 @@ window.Runner = (function () {
     }
     return 0;
   }
-  /* "about 25 min left": the steps after this one, plus what is left of this
+  /* "25 min left" (an estimate): the steps after this one, plus what is left of this
      one. A timed step (a rest, a Tabata, a cardio part) reports what its own
      clock has left (runPhases), so the line stays true through a 30-minute
      part and after one is picked up again; anything else counts whole until
@@ -413,33 +407,63 @@ window.Runner = (function () {
     state.steps.forEach(function (st, n) { if (n > state.i) left += stepSeconds(st); });
     var cur = state.steps[state.i];
     var mins = Math.round((left + (phasesLeft && countdown ? phasesLeft() : stepSeconds(cur))) / 60);
-    return cur.kind === "done" ? "" : mins >= 1 ? "about " + mins + " min left" : "almost done";
+    // No "about": it sits under the clock, where the round squares need the width.
+    return cur.kind === "done" ? "" : mins >= 1 ? mins + " min left" : "almost done";
   }
+  /* Progress through the whole session (Javier, 30 Dec 2026: "a better visual
+     cue to see the progress of the whole session"): one segment per part, as
+     wide as the part is long, with the part's letter under it (W warm-up, A–G
+     blocks, T Tabata…). Done parts are solid; the part you are in FILLS as its
+     rounds go by. "Part 3 of 8" is still said, for a screen reader. */
   function progressBar(step) {
-    var perSeg = state.segments.map(function () { return 0; });
-    state.steps.forEach(function (st) { if (st.seg < perSeg.length) perSeg[st.seg] += stepSeconds(st); });
+    var perSeg = state.segments.map(function () { return 0; }), before = 0;
+    state.steps.forEach(function (st, n) {
+      if (st.seg >= perSeg.length) return;
+      perSeg[st.seg] += stepSeconds(st);
+      if (st.seg === step.seg && n < state.i) before += stepSeconds(st);
+    });
     var last = step.seg >= state.segments.length;
+    var fill = last || !perSeg[step.seg] ? 0 : Math.round(100 * before / perSeg[step.seg]);
+    function grow(ix) { return ' style="flex-grow:' + Math.max(1, Math.round(perSeg[ix])) + '"'; }
     return '<div class="progress-wrap">' +
       '<div class="progress" aria-hidden="true">' + state.segments.map(function (s, ix) {
-        return '<i class="' + (ix < step.seg ? "done" : ix === step.seg ? "now" : "") + '" style="flex-grow:' + Math.max(1, Math.round(perSeg[ix])) + '"></i>'; }).join("") + "</div>" +
-      '<div class="progress__line"><span>' + (last ? "All " + state.segments.length + " parts done" : "Part " + (step.seg + 1) + " of " + state.segments.length) + "</span>" +
-        "<span data-left>" + leftText() + "</span></div>" +
+        return '<i class="' + (ix < step.seg ? "done" : ix === step.seg ? "now" : "") + '"' + grow(ix) + ">" +
+          (ix === step.seg ? '<b style="width:' + fill + '%"></b>' : "") + "</i>"; }).join("") + "</div>" +
+      '<div class="progress__letters" aria-hidden="true">' + state.segments.map(function (s, ix) {
+        return "<span" + (ix === step.seg ? ' class="now"' : "") + grow(ix) + ">" + esc(s) + "</span>"; }).join("") + "</div>" +
+      '<span class="sr-only">' + (last ? "All " + state.segments.length + " parts done" : "Part " + (step.seg + 1) + " of " + state.segments.length) + "</span>" +
     "</div>";
   }
-  /* `strong` is the part of the line under the title you must not miss: on a
-     round screen, which round this is (Javier, 29 Dec 2026: "round 1 of… not
-     visible enough"). It is set in the display face, bigger and in full ink;
-     red with the word "last" on a block's last round. */
+  /* Which round, to SEE and not only read (Javier, 30 Dec 2026): one square
+     per round — a tick on a solid square for a round done, this one filled
+     with its number (red on a block's last round), the ones to come as
+     outlines. Past PIPS_MAX rounds the squares don't fit beside Pause and the
+     clock at 320, so the line goes back to words. */
+  var PIPS_MAX = 4;
+  function roundLine(step, tone, strong) {
+    var cls = tone === "last" ? "head-round is-last" : "head-round";
+    if (step.kind !== "round" || step.rounds < 2 || step.rounds > PIPS_MAX) return '<b class="' + cls + '">' + esc(strong) + "</b>";
+    var pips = "";
+    for (var r = 1; r <= step.rounds; r++) {
+      pips += '<i class="' + (r < step.round ? "done" : r === step.round ? "now" : "") + '">' + (r < step.round ? ICONS.check : r) + "</i>";
+    }
+    return '<b class="' + cls + '" role="img" aria-label="' + esc(strong) + '">Round<span class="pips">' + pips + "</span></b>";
+  }
+  /* The same header on every session screen: Pause left, where you are in the
+     middle, the clock and the time left on the right. `strong` is the part of
+     the middle line you must not miss: on a round screen, which round this is
+     (Javier, 29 Dec 2026: "round 1 of… not visible enough"). The sides take
+     the width they need and the middle gets the rest: with fixed sides the
+     round squares pushed the clock past the screen's margin. */
   function header(step, sub, tone, strong) {
-    return '<div class="row">' +
+    return '<div class="head">' +
       '<button class="btn btn--ghost btn--pause" data-act="pause">' + ICONS.pause + '<span class="pause-label">Pause</span></button>' +
-      '<div class="grow" style="text-align:center">' +
+      '<div class="head-mid">' +
       // The title opens the whole workout (showOverview), on every screen.
       '<button class="eyebrow head-title" type="button" data-act="overview" aria-haspopup="dialog">' + esc(state.title) + "</button>" +
-      '<div class="head-sub">' + esc(sub || "") +
-        (strong ? ' <b class="' + (tone === "last" ? "head-round is-last" : "head-round") + '">' + esc(strong) + "</b>" : "") + "</div></div>" +
-      // The running time sits where a spacer balanced the close button.
-      '<span class="head-clock" data-clock role="timer" aria-label="Time in this session">' + clockText() + "</span></div>" +
+      '<div class="head-sub">' + esc(sub || "") + (strong ? " " + roundLine(step, tone, strong) : "") + "</div></div>" +
+      '<div class="head-right"><span class="head-clock" data-clock role="timer" aria-label="Time in this session">' + clockText() + "</span>" +
+        '<span class="head-left" data-left>' + leftText() + "</span></div></div>" +
       progressBar(step);
   }
   function footer(label) {
@@ -552,9 +576,6 @@ window.Runner = (function () {
   }
   function roundBody(step) {
     return '<section class="' + (isLastRound(step) ? "screen screen--last" : "screen") + '" id="scr">' +
-        '<div class="round-head"><h2>' + window.App.cueHTML(step.blockName) + "</h2>" +
-          (step.restRef ? '<span class="badge badge--cool">' +
-            (step.restSeconds ? window.App.restHTML(step.restSeconds) : esc(step.restRef)) + "</span>" : "") + "</div>" +
         // Three or more movements (the core circuits) get a denser card so the
         // whole round — and the Done button — still fits one phone screen.
         '<div class="ex-list' + (step.items.length >= 3 ? " ex-list--dense" : "") + '">' +
@@ -613,17 +634,22 @@ window.Runner = (function () {
        the value alone can't tell the two apart — `prev` is what says this round
        was logged here. A carried-over weight shows in the accent. */
     var logged = prev && prev.weight != null;
-    var wLabel = logged ? chip(prev.weight, "logged", "kg")
-      : today != null ? chip(today, "round", "kg")
-      : (w !== "" && w != null ? chip(w, "last", "kg") : "");
+    var wLabel = logged ? chip(prev.weight, "logged")
+      : today != null ? chip(today, "round")
+      : (w !== "" && w != null ? chip(w, "last") : "");
     var carried = logged ? null : (today != null ? "last round" : "last time");
-    var rLabel = repsEdited ? chip(r, "edited") : "";
+    /* Picture first (Javier, 30 Dec 2026): the preview fills the top of the
+       card; under it one bar — the reps as big as the bar allows, then what the
+       movement is and the weight, then the two tools. A timed hold's Start
+       sits ON the picture, so the bar keeps its room. */
     return '<article class="ex-card">' +
-      '<button class="ex-card__thumb" data-zoom="' + esc(id) + '" aria-label="Show ' + esc(window.App.cueText(e.name)) + ' larger">' +
-        (img ? '<img src="' + img + '" alt="">' : "") + "</button>" +
+      '<div class="ex-card__pic">' +
+        '<button class="ex-card__thumb" data-zoom="' + esc(id) + '" aria-label="Show ' + esc(window.App.cueText(e.name)) + ' larger">' +
+          (img ? '<img src="' + img + '" alt="">' : "") + "</button>" +
+        (timed ? '<button class="btn btn--hold" data-hold="' + ix + '" data-side="1">' + ICONS.play +
+          esc(it.target.n) + " sec" + (e.per_side ? " · side 1" : "") + "</button>" : "") +
+      "</div>" +
       '<div class="ex-card__body">' +
-        '<div class="ex-card__label">' + esc(it.label) + "</div>" +
-        '<div class="ex-card__name">' + window.App.cueHTML(e.name) + "</div>" +
         '<div class="ex-card__target' + (repsEdited ? " is-edited" : "") + '" data-target-for="' + ix + '"' +
           (target != null ? ' data-target="' + esc(target) + '"' : "") + ">" +
           '<span data-target-n="' + ix + '">' + esc(repsEdited ? r : it.target.n) + "</span> <small>" + esc(it.target.unit) + "</small>" +
@@ -632,12 +658,16 @@ window.Runner = (function () {
               ' aria-label="Back to ' + esc(target) + ' ' + esc(it.target.unit) + '"' + (repsEdited ? "" : " hidden") + ">\u21ba</button>"
             : "") +
         "</div>" +
-        '<div class="ex-card__log">' +
+        '<div class="ex-card__what">' +
+          '<div class="ex-card__label">' + esc(it.label) + "</div>" +
+          '<div class="ex-card__name">' + window.App.cueHTML(e.name) + "</div>" +
+          (showWeight ? '<div class="ex-card__kg" data-kg="' + ix + '">' + wLabel + "</div>" : "") +
+          (it.note ? '<div class="ex-card__cue">' + esc(it.note) + "</div>" : "") +
+        "</div>" +
         '<div class="logbtns">' +
           (showWeight
             ? '<button class="logbtn" type="button" data-logtoggle="' + ix + '" aria-expanded="false" aria-controls="log' + ix + '"' +
-                ' aria-label="' + esc(weightLabel(logged ? prev.weight : w, carried)) + '">' +
-                ICONS.dumbbell + wLabel + "</button>"
+                ' aria-label="' + esc(weightLabel(logged ? prev.weight : w, carried)) + '">' + ICONS.dumbbell + "</button>"
             // No weight, but reps with no target (MAX) still need their box.
             : needsBox
               ? '<button class="logbtn" type="button" data-logtoggle="' + ix + '" aria-expanded="false" aria-controls="log' + ix + '"' +
@@ -645,13 +675,8 @@ window.Runner = (function () {
               : "") +
           (needsBox ? "" :
             '<button class="logbtn" type="button" data-repstoggle="' + ix + '" aria-expanded="false"' +
-              ' aria-label="' + esc(repsLabel(unitWord, repsEdited ? r : "")) + '">' + rLabel + ICONS.arrowsRepeat + "</button>") +
+              ' aria-label="' + esc(repsLabel(unitWord, repsEdited ? r : "")) + '">' + ICONS.arrowsRepeat + "</button>") +
         "</div>" +
-      "</div>" +
-        (timed ? '<button class="btn btn--hold" data-hold="' + ix + '" data-side="1">' + ICONS.play +
-          '<span class="hold__long">Start </span>' + esc(it.target.n) + ' sec<span class="hold__long"> timer</span>' +
-          (e.per_side ? " · side 1" : "") + "</button>" : "") +
-        (it.note ? '<div class="ex-card__cue">' + esc(it.note) + "</div>" : "") +
       "</div>" +
       (showWeight || needsBox ? '<div class="logpanel" id="log' + ix + '" data-logpanel="' + ix + '" hidden>' : "") +
         // \u2212 and + step 1 kg (Javier, 13 Sep 2026); a half kilo is still typed.
@@ -676,7 +701,7 @@ window.Runner = (function () {
       "</article>";
   }
 
-  /* The number on a corner button, and its accessible name. A carried-over
+  /* The weight line under a movement's name, and its buttons' accessible names. A carried-over
      value SAYS "last time" beside the number, not just in the accent: colour
      alone is invisible to a screen reader and to a colour-blind eye, and the
      whole point of the distinction is knowing whether this set is recorded.
@@ -688,11 +713,10 @@ window.Runner = (function () {
   /* unit: "kg" on a weight, so the card says what the number is, as every other
      weight in the app does (Javier, 13 Sep 2026). Wrapped with the number so it
      stays on the number's line above "Last time". */
-  function chip(v, kind, unit) {
-    var words = { last: "Last time", round: "Last round" }[kind];
-    var num = unit ? '<span class="logbtn__num">' + esc(v) + '<span class="logbtn__unit">' + esc(unit) + "</span></span>" : esc(v);
-    return '<b class="logbtn__v' + (kind === "logged" ? "" : " logbtn__v--last") + '">' + num +
-      (words ? '<small class="logbtn__last">' + words + "</small>" : "") + "</b>";
+  function chip(v, kind) {
+    var words = { last: "last time", round: "last round" }[kind];
+    return '<b class="kg' + (kind === "logged" ? "" : " kg--last") + '"><span class="kg__num">' + esc(v) + '<span class="kg__unit">kg</span></span>' +
+      (words ? '<small class="kg__last">' + words + "</small>" : "") + "</b>";
   }
   function weightLabel(v, carried) {
     return "Weight in kilos" + (v === "" || v == null ? ", not set" : ": " + v + (carried ? ", " + carried : ""));
@@ -703,9 +727,10 @@ window.Runner = (function () {
   function syncChip(ix) {
     var inp = container.querySelector('[data-w="' + ix + '"]');
     var btn = container.querySelector('[data-logtoggle="' + ix + '"]');
+    var line = container.querySelector('[data-kg="' + ix + '"]');
     if (!inp || !btn) return;
     var v = inp.value.trim();
-    btn.innerHTML = ICONS.dumbbell + (v !== "" ? chip(v, "logged", "kg") : "");
+    if (line) line.innerHTML = v !== "" ? chip(v, "logged") : "";
     btn.setAttribute("aria-label", weightLabel(v, false));
   }
   function syncTarget(ix) {
@@ -720,12 +745,9 @@ window.Runner = (function () {
     var edited = target != null && v !== "" && +v !== +target;
     line.classList.toggle("is-edited", edited);
     if (reset) reset.hidden = !edited;
-    // the corner button carries the changed number too
+    // the reps button says the changed number too
     var rBtn = container.querySelector('[data-repstoggle="' + ix + '"]');
-    if (rBtn) {
-      rBtn.innerHTML = (edited ? chip(v, "edited") : "") + ICONS.arrowsRepeat;
-      rBtn.setAttribute("aria-label", repsLabel(inp.getAttribute("aria-label") || "Reps", edited ? v : ""));
-    }
+    if (rBtn) rBtn.setAttribute("aria-label", repsLabel(inp.getAttribute("aria-label") || "Reps", edited ? v : ""));
   }
 
   function logRound(step) {
@@ -939,7 +961,7 @@ window.Runner = (function () {
         if (isNaN(cur)) cur = 0;
         inp.value = String(Math.max(0, Math.round((cur + +b.getAttribute("data-wstep")) * 100) / 100));
         inp.dispatchEvent(new Event("input", { bubbles: true }));
-        UI.bump(container.querySelector('[data-logtoggle="' + b.getAttribute("data-for") + '"] .logbtn__num'));
+        UI.bump(container.querySelector('[data-kg="' + b.getAttribute("data-for") + '"] .kg__num'));
       });
     });
     root.querySelectorAll("[data-r]").forEach(function (inp) {
@@ -1020,18 +1042,16 @@ window.Runner = (function () {
     Sound.unlock();
     if (countdown) { countdown.stop(); countdown = null; }
     var sides = it.exercise.per_side ? 2 : 1, side = +btn.getAttribute("data-side") || 1;
-    var R = 44, C = 2 * Math.PI * R, total = it.target.n;
+    var C = UI.TIMER_LEN, total = it.target.n;
     var ov = document.createElement("div");
     ov.className = "hold-screen";
     ov.innerHTML =
-      '<div class="hold-screen__name">' + window.App.cueHTML(it.exercise.name) + "</div>" +
-      // Every timer shows the movement it times (Javier, 30 Dec 2026).
+      // Hero number (30 Dec 2026): what it is and which side, the seconds over
+      // their bar, then the movement it times (every timer shows it) and its name.
+      '<div class="hold-screen__top"><div class="hold-screen__phase" id="hp"></div><div class="hold-screen__side" id="hsd"></div></div>' +
+      '<div class="timerface timerface--hold"><div class="timerface__num" id="ht" role="timer"></div>' + UI.timerBar("harc") + "</div>" +
       (preview(it.exercise.id) ? '<img class="hold-screen__gif" src="' + preview(it.exercise.id) + '" alt="">' : "") +
-      '<div class="hold-screen__side" id="hsd"></div>' +
-      '<div class="rest__ring hold-screen__ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="' + R + '"/>' +
-      '<circle class="arc" id="harc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
-      '<div class="rest__time" id="ht" role="timer"></div></div>' +
-      '<div class="hold-screen__phase" id="hp"></div>' +
+      '<div class="hold-screen__name">' + window.App.cueHTML(it.exercise.name) + "</div>" +
       '<div class="hold-screen__actions" id="ha"></div>';
     var release = UI.overlay(ov, "Hold timer", function () { close(false); }), closing = false;
     UI.enter(ov, "rise");
@@ -1053,7 +1073,7 @@ window.Runner = (function () {
       if (countdown) { countdown.stop(); countdown = null; }
       release(); UI.leave(ov, function () { ov.remove(); });
       if (finished) { btn.classList.add("is-done"); btn.textContent = "Done ✓"; }
-      else if (side > 1 && side <= sides) { btn.innerHTML = ICONS.play + '<span class="hold__long">Start </span>side ' + side; }
+      else if (side > 1 && side <= sides) { btn.innerHTML = ICONS.play + "Side " + side; }
     }
     function lead() {
       hsd.textContent = sides > 1 ? "Side " + side + " of " + sides : "";
@@ -1087,9 +1107,7 @@ window.Runner = (function () {
 
   // ---------------------------------------------------------------- rest
   function renderRest(step) {
-    // Radius + half the stroke (10/2) must stay inside the 100-unit viewBox:
-    // 46 + 5 = 51 cropped the ring at the edges. 44 + 5 = 49 fits.
-    var R = 44, C = 2 * Math.PI * R;
+    var C = UI.TIMER_LEN;
     container.innerHTML = header(step, "Block " + step.block + " · rest") + restBody(step);
     bind(step);
     var t = document.getElementById("t"), arc = document.getElementById("arc");
@@ -1144,9 +1162,8 @@ window.Runner = (function () {
      another round of the block you are resting in is a line of names and
      reps — you know what it looks like — and the previews go to the block
      that follows, so you can get ready for it. One set of pictures per
-     screen, so the ring and the buttons still fit a 375×812 phone. */
+     screen, so the number and the buttons still fit a 375×812 phone. */
   function restBody(step) {
-    var R = 44, C = 2 * Math.PI * R;
     var ni = upcomingFrom(state.i + 1), next = ni === -1 ? null : state.steps[ni];
     var ai = next ? upcomingFrom(ni + 1) : -1, after = ai === -1 ? null : state.steps[ai];
     /* Up next is always in pictures (Javier, 30 Dec 2026: "on every timer a
@@ -1155,9 +1172,8 @@ window.Runner = (function () {
        two grids don't fit one screen. */
     function grid(s) { return '<div class="thumb-grid rest__grid">' + movesOf(s).map(function (m) { return moveThumb(m); }).join("") + "</div>"; }
     return '<section class="rest">' +
-        '<div class="rest__ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="' + R + '"/>' +
-        '<circle class="arc" id="arc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
-        '<div class="rest__time" id="t" role="timer">' + restClock(step.seconds) + '</div></div>' +
+        // is-clock from the first paint: "1:30" at the two-digit size is wider than the screen.
+        '<div class="timerface' + (step.seconds >= 60 ? " is-clock" : "") + '"><div class="timerface__num" id="t" role="timer">' + restClock(step.seconds) + "</div>" + UI.timerBar("arc") + "</div>" +
         (next ? '<div class="rest__up"><div class="eyebrow">Up next · ' + esc(upTitle(next, step.block)) + "</div>" +
           grid(next) + "</div>" : "") +
         (after
@@ -1191,7 +1207,7 @@ window.Runner = (function () {
   }
   function renderTabata(step) {
     var tb = step.tabata, moves = tb.exercises, cycles = tb.cycles || 8, phase = "work", cycle = 1;
-    var R = 44, C = 2 * Math.PI * R;
+    var C = UI.TIMER_LEN;
     // Before starting: both movements as reference. Once running: only the one
     // being done, big; rest phases are a plain blue screen with the countdown.
     container.innerHTML = header(step, "Block " + step.block + " · Tabata") + tabataBody(step);
@@ -1200,18 +1216,15 @@ window.Runner = (function () {
     function startRun(from) {
       var tab = document.getElementById("tab");
       tab.innerHTML =
-        '<div class="tabata__phase" id="ph"></div>' +
+        '<div class="tabata__top"><div class="tabata__phase" id="ph"></div><div class="tabata__cycle" id="cy"></div></div>' +
+        '<div class="timerface timerface--tabata"><div class="timerface__num" id="t" role="timer"></div>' + UI.timerBar("tarc") + "</div>" +
+        // One segment per cycle: done, now, to come.
+        '<div class="tabata__cycles" id="cys" aria-hidden="true">' + new Array(cycles + 1).join("<i></i>") + "</div>" +
         '<div class="tabata__gif" id="gif"></div>' +
-        // The seconds in a ring that empties with the interval, like the rest
-        // and hold timers (Javier, 18 Sep 2026). Same radius: 44 + 10/2 < 50.
-        '<div class="rest__ring tabata__ring"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-          '<circle class="track" cx="50" cy="50" r="' + R + '"/>' +
-          '<circle class="arc" id="tarc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
-          '<div class="rest__time" id="t" role="timer"></div></div>' +
         '<div class="tabata__move" id="mv"></div>' +
         '<div class="tabata__sides" id="sd" hidden></div>' +
-        '<div class="tabata__cycle" id="cy"></div>' +
-        '<button class="btn btn--quiet" data-act="skip">Skip block</button>';
+        '<button class="btn btn--ghost btn--block" data-act="skip">Skip block</button>';
+      tab.classList.add("is-running");
       bind(step, tab);                  // only the new body: the header is already wired
       run(from);
     }
@@ -1221,6 +1234,9 @@ window.Runner = (function () {
       var ph = document.getElementById("ph"), gif = document.getElementById("gif");
       var mv = document.getElementById("mv"), cy = document.getElementById("cy"), sd = document.getElementById("sd");
       ph.textContent = phase === "work" ? "Work" : "Rest";
+      [].forEach.call(document.getElementById("cys").children, function (seg, i) {
+        seg.className = i < cycle - 1 ? "done" : i === cycle - 1 ? "now" : "";
+      });
       // Never a bare "rest" class: that is the rest screen's layout. Written
       // out whole so scripts/check_css.py can see both used.
       ph.className = phase === "work" ? "tabata__phase tabata__phase--work" : "tabata__phase tabata__phase--rest";
@@ -1257,8 +1273,8 @@ window.Runner = (function () {
         onPhase: function (p) {
           phase = p.kind; cycle = p.cycle;
           show();
-          // A new interval starts with a full ring AT ONCE: with its transition on,
-          // the arc would visibly refill while the new seconds already count down.
+          // A new interval starts with a full bar AT ONCE: with its transition on,
+          // the bar would visibly refill while the new seconds already count down.
           arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
           void arc.getBoundingClientRect(); arc.style.transition = "";
         },
@@ -1408,15 +1424,12 @@ window.Runner = (function () {
   }
 
   function runIntervals(step, from) {
-    var R = 44, C = 2 * Math.PI * R;
+    var C = UI.TIMER_LEN;
     var iv = document.getElementById("iv");
     iv.classList.add("is-running");
     iv.innerHTML =
       '<div class="iv-phase" id="ph"></div>' +
-      '<div class="rest__ring iv-ring"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-        '<circle class="track" cx="50" cy="50" r="' + R + '"/>' +
-        '<circle class="arc" id="tarc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
-        '<div class="rest__time" id="t" role="timer"></div></div>' +
+      '<div class="timerface timerface--part"><div class="timerface__num" id="t" role="timer"></div>' + UI.timerBar("tarc") + '</div>' +
       '<div class="iv-body" id="ivb"></div>' +
       '<p class="iv-next" id="nx"></p>' +
       '<div class="iv-acts" id="iva"></div>';
@@ -1428,7 +1441,7 @@ window.Runner = (function () {
         // The phase change is said out loud too (the timer itself is role=timer).
         UI.announce(p.kind === "rest" ? (p.label || "Rest") : p.label);
         setResting(p.kind === "rest");
-        // A new phase starts with a full ring AT ONCE (see renderTabata).
+        // A new phase starts with a full bar AT ONCE (see renderTabata).
         var arc = document.getElementById("tarc");
         arc.style.transition = "none"; arc.style.strokeDashoffset = "0";
         void arc.getBoundingClientRect(); arc.style.transition = "";

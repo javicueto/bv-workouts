@@ -57,22 +57,27 @@ test("Pause stops the clock and Resume carries on", async ({ app, page }) => {
   expect(secs(after) - secs(before)).toBeLessThan(10);            // the two paused minutes don't count
 });
 
-test("the header says which part you are on and about how long is left, with segments sized by length", async ({ app, page }) => {
+test("the header says which part you are on and how long is left, with segments sized by length", async ({ app, page }) => {
   await page.clock.install();
   await app.open("#/run/6.2");
   await page.clock.fastForward(5000);
-  const line = page.locator(".progress__line");
-  await expect(line).toContainText("Part 1 of 8");
-  await expect(line).toContainText(/about \d+ min left/);
-  const before = Number((await line.textContent()).match(/about (\d+) min/)[1]);
+  // The part is a letter under its segment (the count is there for a screen reader); the time left sits under the clock.
+  const bar = page.locator(".progress-wrap"), line = page.locator("[data-left]");
+  await expect(bar).toContainText("Part 1 of 8");
+  await expect(bar.locator(".progress__letters .now")).toHaveText("W");
+  await expect(line).toContainText(/\d+ min left/);
+  const before = Number((await line.textContent()).match(/(\d+) min/)[1]);
   // Parts differ in length, so their segments differ in width.
   const widths = await page.locator(".progress i").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   expect(new Set(widths).size).toBeGreaterThan(2);
   // One part later: the next part, and less time left.
   await page.locator('.runner [data-act="next"]').click();
   await page.clock.fastForward(4000);
-  await expect(line).toContainText("Part 2 of 8");
-  const after = Number((await line.textContent()).match(/about (\d+) min/)[1]);
+  await expect(bar).toContainText("Part 2 of 8");
+  await expect(bar.locator(".progress__letters .now")).toHaveText("A");
+  // Parts behind you are solid, the one you are in is marked.
+  expect(await page.locator(".progress i").evaluateAll((els) => els.map((e) => e.className))).toEqual(["done", "now", "", "", "", "", "", ""]);
+  const after = Number((await line.textContent()).match(/(\d+) min/)[1]);
   expect(after).toBeLessThan(before);
   if (process.env.SHOTS) await page.screenshot({ path: ".claude/scratch/progress-round.png" });
 });
@@ -90,7 +95,7 @@ test("the time left counts down through a long timed part", async ({ app, page }
   await app.go("#/run/cardio-zidane?resume=1");
   await page.locator("#ivstart").click();
   await page.clock.fastForward(5000);                       // its own 3 · 2 · 1
-  const left = async () => Number((await page.locator("[data-left]").textContent()).match(/about (\d+) min/)[1]);
+  const left = async () => Number((await page.locator("[data-left]").textContent()).match(/(\d+) min/)[1]);
   await page.clock.runFor(2000);
   const before = await left();
   for (let i = 0; i < 10; i++) await page.clock.runFor(60000);   // ten minutes in

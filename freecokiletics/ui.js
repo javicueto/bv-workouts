@@ -157,31 +157,46 @@ window.UI = (function () {
     setTimeout(function () { el.classList.remove("m-bump", "m-bump-block"); }, 700);
   }
 
+  /* A timer's bar: a straight line that empties as the time goes. Drawn as an
+     SVG line with a dash as long as the line (TIMER_LEN), so a timer moves it
+     the way it moved the old ring's arc: stroke-dashoffset = TIMER_LEN × the
+     share of the time gone. */
+  var TIMER_LEN = 100;
+  function timerBar(arcId) {
+    return '<svg class="timerface__bar" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">' +
+      '<line class="track" x1="0" y1="1" x2="100" y2="1"/>' +
+      '<line class="arc" id="' + arcId + '" x1="0" y1="1" x2="100" y2="1" stroke-dasharray="' + TIMER_LEN + '" stroke-dashoffset="0"/></svg>';
+  }
+
   /* What a running clock SHOWS at its three moments — the eyes' half of the
      one cue rule (Countdown.cueFor in timer.js is the ears' half, and decides
-     the seconds for both). Every ring timer calls this once a second: rest,
+     the seconds for both). Every timer calls this once a second: rest,
      hold, Tabata, cardio parts, spin ride parts (Javier, 30 Dec 2026: "all
      timers have the visual cues at the middle, 10 sec and 3-2-1").
-       halfway      the ring settles once and says "Halfway" for three seconds
-       10 sec left  the ring settles once; its arc stays thicker to the end
+       halfway      the timer settles once and says "Halfway" for three seconds
+       10 sec left  the timer settles once; its bar stays thicker to the end
        3 · 2 · 1    the number settles on each second
      The two states are worked out from the time alone, never remembered, so
      "+30 sec", a pause or a clock picked up again can't leave one stuck on. */
   function timerCue(num, kind, total, l) {
-    var ring = num && num.closest(".rest__ring");
-    if (!ring) return;
+    var face = num && num.closest(".timerface");
+    if (!face) return;
+    // The number's size follows what it shows: "45", "1:30" or "12:00".
+    var chars = num.textContent.length;
+    face.classList.toggle("is-clock", chars === 4);
+    face.classList.toggle("is-long", chars > 4);
     var half = Math.round(total / 2), running = l > 0;
-    var mark = ring.querySelector(".rest__mark");
+    var mark = face.querySelector(".timerface__mark");
     if (!mark) {
       mark = document.createElement("span");
-      mark.className = "rest__mark"; mark.setAttribute("aria-hidden", "true"); mark.textContent = "Halfway";
-      ring.appendChild(mark);
+      mark.className = "timerface__mark"; mark.setAttribute("aria-hidden", "true"); mark.textContent = "Halfway";
+      face.appendChild(mark);
     }
     mark.classList.toggle("is-on", running && total >= 20 && l <= half && l > half - 3);
-    ring.classList.toggle("is-last10", running && total > 13 && l <= 10);
+    face.classList.toggle("is-last10", running && total > 13 && l <= 10);
     var cue = running ? window.Countdown.cueFor(kind, total, l) : null;
     if (cue === "count") bump(num);
-    else if (cue) bump(ring);
+    else if (cue) bump(face);
   }
 
   function zoomImage(src, name, youtubeId) {
@@ -342,5 +357,5 @@ window.UI = (function () {
   }
 
   return { esc: esc, confirm: confirm, info: info, toast: toast, announce: announce, overlay: overlay, zoomImage: zoomImage, enter: enter, leave: leave, bump: bump,
-           swipePages: swipePages, timerCue: timerCue };
+           swipePages: swipePages, timerCue: timerCue, timerBar: timerBar, TIMER_LEN: TIMER_LEN };
 })();

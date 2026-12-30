@@ -43,9 +43,9 @@ test("a cardio part left without pausing has kept its clock running", async ({ a
   const [m] = (await page.locator("#t").textContent()).split(":").map(Number);
   expect(m).toBeGreaterThanOrEqual(21);
   expect(m).toBeLessThanOrEqual(22);
-  // The header agrees with the ring: about 22 min of the WOD plus what follows it, not the full 30.
+  // The header agrees with the timer: about 22 min of the WOD plus what follows it, not the full 30.
   await page.clock.runFor(1500);
-  const leftNow = Number((await page.locator("[data-left]").textContent()).match(/about (\d+) min/)[1]);
+  const leftNow = Number((await page.locator("[data-left]").textContent()).match(/(\d+) min/)[1]);
   const after = await page.evaluate(() => { const st = Runner.current(); return st.steps.slice(st.i + 1).reduce((n, x) => n + (x.seconds || 0), 0) / 60; });
   expect(Math.abs(leftNow - (22 + after))).toBeLessThanOrEqual(2);
 });
@@ -76,16 +76,16 @@ test("a Tabata's ready screen has a way back", async ({ app, page }) => {
   expect(await page.evaluate(() => Runner.current().i)).toBeLessThan(at);
 });
 
-// What the EYES get at a clock's three moments, the same on every ring timer
+// What the EYES get at a clock's three moments, the same on every timer
 // (ui.js timerCue; Javier, 30 Dec 2026).
 async function ringState(page) {
   return page.evaluate(() => {
-    const num = document.querySelector('.runner [role="timer"].rest__time, .hold-screen [role="timer"]');
-    const ring = num.closest(".rest__ring"), mark = ring.querySelector(".rest__mark");
+    const num = document.querySelector('.runner [role="timer"].timerface__num, .hold-screen [role="timer"]');
+    const ring = num.closest(".timerface"), mark = ring.querySelector(".timerface__mark");
     return {
       left: num.textContent.split(":").reduce((a, x) => a * 60 + Number(x), 0),
       halfway: !!mark && getComputedStyle(mark).opacity === "1",
-      thick: parseFloat(getComputedStyle(ring.querySelector(".arc")).strokeWidth) > 10,
+      thick: ring.querySelector(".timerface__bar").getBoundingClientRect().height > 8,
       bumped: num.classList.contains("m-bump"), ringBumped: ring.classList.contains("m-bump"),
     };
   });
@@ -93,7 +93,7 @@ async function ringState(page) {
 async function watch(page, seconds) {
   // The test's clock is stepped by hand, so a fade would be read half way
   // through: without transitions the computed values are what the eye ends on.
-  await page.addStyleTag({ content: ".rest__mark, .rest__ring .arc { transition: none !important; }" });
+  await page.addStyleTag({ content: ".timerface__mark, .timerface__bar, .timerface .arc { transition: none !important; }" });
   // Looked at five times a second: a settle lasts 700 ms and must not be missed.
   const seen = [];
   for (let i = 0; i < seconds * 5; i++) {
@@ -112,7 +112,7 @@ function expectCues(seen, total) {
   expect(at(half).halfway, "says Halfway at the middle").toBe(true);
   expect(at(half).ringBumped, "the ring settles at the middle").toBe(true);
   expect(at(half + 2).halfway, "not before the middle").toBe(false);
-  expect(at(10).thick, "thicker arc from 10 sec left").toBe(true);
+  expect(at(10).thick, "thicker bar from 10 sec left").toBe(true);
   if (half > 12) { expect(at(12).thick, "not before 10 sec left").toBe(false); expect(at(10).ringBumped, "the ring settles at 10 sec left").toBe(true); }
   for (const l of [3, 2, 1]) expect(at(l).bumped, "the number settles at " + l).toBe(true);
 }
@@ -127,7 +127,7 @@ test("a rest shows halfway, 10 sec left and 3 · 2 · 1", async ({ app, page }) 
 test("the line under the session name is readable on the rest blue", async ({ app, page }) => {
   await jumpTo(app, page, "6.1", 's.kind === "rest" && s.seconds >= 30');
   await page.locator("#t").waitFor();
-  const same = await page.evaluate(() => getComputedStyle(document.querySelector(".head-sub")).color === getComputedStyle(document.querySelector(".progress__line")).color);
+  const same = await page.evaluate(() => getComputedStyle(document.querySelector(".head-sub")).color === getComputedStyle(document.querySelector(".progress__letters span:not(.now)")).color);
   expect(same, "the rest-mode ink, not the page's dim grey").toBe(true);
 });
 
